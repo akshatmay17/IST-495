@@ -1,0 +1,188 @@
+"""
+WiseCard credit-score model: reproducible training script.
+
+Trains the logistic regression that powers the Credit Score Optimizer
+(`calcScore()` in app/page.tsx) on the Kaggle "Give Me Some Credit" dataset,
+then prints the exact numbers the app uses: per-feature mean, std,
+coefficient, and the intercept.
+
+Run from the repo root:
+    python ml/train_credit_model.py                 # downloads data if missing
+    python ml/train_credit_model.py --xgb           # also trains XGBoost + SHAP
+
+Outputs:
+    ml/model_coefficients.json   numbers to paste into FEATURE_STATS
+    ml/metrics.json              test AUC and dataset facts
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import sys
+import urllib.request
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import roc_auc_score
+from sklearn.model_selection import train_test_split
+from sklearn.preprocessing import StandardScaler
+
+HERE = Path(__file__).resolve().parent
+DATA_PATH = HERE / "data" / "cs-training.csv"
+DATA_URL = (
+    "https://raw.githubusercontent.com/jalajthanaki/credit-risk-modelling/"
+    "master/data/cs-training.csv"
+)
+DATA_SHA256 = "1bd46da486a5708c58c7b01a034fae2a13b327f6f7b62ea7ba4fe3b5824b24ac"
+RANDOM_STATE = 42
+
+TARGET = "SeriousDlqin2yrs"
+LATE_COLS = [
+    "NumberOfTime30-59DaysPastDueNotWorse",
+    "NumberOfTime60-89DaysPastDueNotWorse",
+    "NumberOfTimes90DaysLate",
+]
+
+# Raw Kaggle column -> key used in app/page.tsx FEATURE_STATS (same order as the app)
+FEATURES = {
+    "RevolvingUtilizationOfUnsecuredLines": "utilization",
+    "age": "age",
+    "NumberOfTime30-59DaysPastDueNotWorse": "late30",
+    "DebtRatio": "debtRatio",
+    "MonthlyIncome": "income",
+    "NumberOfOpenCreditLinesAndLoans": "openLoans",
+    "NumberOfTimes90DaysLate": "late90",
+    "NumberRealEstateLoansOrLines": "realEstate",
+    "NumberOfTime60-89DaysPastDueNotWorse": "late60",
+    "NumberOfDependents": "dependents",
+}
+
+
+# ---------------------------------------------------------------- 1. Load
+def load_data() -> pd.DataFrame:
+    if not DATA_PATH.exists():
+        DATA_PATH.parent.mkdir(parents=True, exist_ok=True)
+        print(f"Downloading dataset to {DATA_PATH} ...")
+        urllib.request.urlretrieve(DATA_URL, DATA_PATH)
+    digest = hashlib.sha256(DATA_PATH.read_bytes()).hexdigest()
+    if digest != DATA_SHA256:
+        print(f"WARNING: dataset checksum {digest[:12]}... differs from the expected file; "
+              "results may not match the app exactly.")
+    return pd.read_csv(DATA_PATH, index_col=0)
+
+
+# ---------------------------------------------------------------- 2. Clean
+def clean(df: pd.DataFrame) -> pd.DataFrame:
+    df = df.copy()
+    # One impossible row: age 0
+    df = df[df["age"] > 0]
+    # 96 and 98 in the late-payment columns are placeholder codes, not counts.
+    # Replace them with the largest real count seen in that column (13 / 11 / 17).
+    for col in LATE_COLS:
+        real_max = df.loc[df[col] < 96, col].max()
+        df.loc[df[col] >= 96, col] = real_max
+    # Utilization has values up to 50,708 (data-entry noise): winsorize at the 99th percentile.
+    util = "RevolvingUtilizationOfUnsecuredLines"
+    df[util] = df[util].clip(upper=df[util].quantile(0.99))
+    # DebtRatio has a huge outlier tail (max 329,664). The app collects it as a
+    # 0-3 fraction, so cap it there so the coefficient is in the app's units.
+    df["DebtRatio"] = df["DebtRatio"].clip(upper=3)
+    return df
+
+
+def impute(train: pd.DataFrame, test: pd.DataFrame):
+    """Fill missing values using statistics from the training split only (no leakage)."""
+    train, test = train.copy(), test.copy()
+    for col in ["MonthlyIncome", "NumberOfDependents"]:
+        med = train[col].median()
+        for part in (train, test):
+            part[col + "_was_missing"] = part[col].isna().astype(int)
+            part[col] = part[col].fillna(med)
+    return train, test
+
+
+# ---------------------------------------------------------------- 3. Train
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--xgb", action="store_true", help="also train XGBoost and run SHAP")
+    args = ap.parse_args()
+
+    raw = load_data()
+    print(f"Loaded {len(raw):,} rows. Default rate: {raw[TARGET].mean():.2%}")
+    print("Missing values:\n" + raw.isna().sum()[lambda s: s > 0].to_string())
+
+    df = clean(raw)
+    train, test = train_test_split(df, test_size=0.2, stratify=df[TARGET], random_state=RANDOM_STATE)
+    train, test = impute(train, test)
+
+    cols = list(FEATURES)
+    scaler = StandardScaler().fit(train[cols])
+    model = LogisticRegression(max_iter=1000).fit(scaler.transform(train[cols]), train[TARGET])
+    auc = roc_auc_score(test[TARGET], model.predict_proba(scaler.transform(test[cols]))[:, 1])
+
+    print(f"\nLogistic regression test AUC: {auc:.4f}")
+    print(f"Intercept: {model.intercept_[0]:.4f}\n")
+    print(f"{'app key':<12}{'mean':>12}{'std':>12}{'coef':>10}")
+    stats = {}
+    for col, mean, std, coef in zip(cols, scaler.mean_, scaler.scale_, model.coef_[0]):
+        key = FEATURES[col]
+        stats[key] = {"mean": round(float(mean), 4), "std": round(float(std), 4), "coef": round(float(coef), 4)}
+        print(f"{key:<12}{mean:>12.4f}{std:>12.4f}{coef:>10.4f}")
+
+    out = {"intercept": round(float(model.intercept_[0]), 4), "features": stats}
+    (HERE / "model_coefficients.json").write_text(json.dumps(out, indent=2) + "\n")
+
+    # Paste-ready block for app/page.tsx
+    print("\n// Paste into app/page.tsx -> CreditOptimizer -> FEATURE_STATS")
+    for k, s in stats.items():
+        print(f"    {k + ':':<13}{{ mean: {s['mean']}, std: {s['std']}, coef: {s['coef']} }},")
+    print(f"  const MODEL_INTERCEPT = {out['intercept']};")
+
+    metrics = {"rows_raw": int(len(raw)), "rows_clean": int(len(df)), "default_rate": round(float(raw[TARGET].mean()), 4),
+               "logreg_test_auc": round(float(auc), 4)}
+
+    if args.xgb:
+        metrics.update(train_xgb_and_shap(train, test))
+
+    (HERE / "metrics.json").write_text(json.dumps(metrics, indent=2) + "\n")
+    print("\nWrote ml/model_coefficients.json and ml/metrics.json")
+    return 0
+
+
+# ------------------------------------------- 4. Optional: XGBoost + SHAP
+def train_xgb_and_shap(train: pd.DataFrame, test: pd.DataFrame) -> dict:
+    """The stronger (non-portable) model used to study which features matter."""
+    import shap
+    from xgboost import XGBClassifier
+
+    def engineer(d: pd.DataFrame) -> pd.DataFrame:
+        d = d.copy()
+        d["TotalDelinquencies"] = d[LATE_COLS].sum(axis=1)
+        d["Delinquency_x_Utilization"] = d["TotalDelinquencies"] * d["RevolvingUtilizationOfUnsecuredLines"]
+        d["IncomePerDependent"] = d["MonthlyIncome"] / (d["NumberOfDependents"] + 1)
+        d["CreditLinesPerAge"] = d["NumberOfOpenCreditLinesAndLoans"] / d["age"]
+        return d.drop(columns=[TARGET])
+
+    Xtr, Xte = engineer(train), engineer(test)
+    xgb = XGBClassifier(n_estimators=400, max_depth=4, learning_rate=0.05, subsample=0.8,
+                        colsample_bytree=0.8, eval_metric="auc", random_state=RANDOM_STATE)
+    xgb.fit(Xtr, train[TARGET])
+    auc = roc_auc_score(test[TARGET], xgb.predict_proba(Xte)[:, 1])
+    print(f"\nXGBoost test AUC: {auc:.4f}")
+
+    sample = Xte.sample(5000, random_state=RANDOM_STATE)
+    sv = shap.TreeExplainer(xgb).shap_values(sample)
+    imp = pd.Series(np.abs(sv).mean(axis=0), index=sample.columns)
+    share = (imp / imp.sum()).sort_values(ascending=False)
+    print("SHAP importance (share of total mean |SHAP|):")
+    print((share.head(8) * 100).round(2).astype(str).add("%").to_string())
+    return {"xgb_test_auc": round(float(auc), 4),
+            "shap_share_top8": {k: round(float(v), 4) for k, v in share.head(8).items()}}
+
+
+if __name__ == "__main__":
+    sys.exit(main())

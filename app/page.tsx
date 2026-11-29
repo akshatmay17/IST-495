@@ -3,9 +3,12 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { createClient } from "@supabase/supabase-js";
 import SkillsAdvisor from "@/components/SkillsAdvisor";
 
+// Supabase project. Set these in .env.local to point at your own project
+// (see README). The fallbacks are the project's public, browser-safe values,
+// so a fresh clone can still sign in without any setup.
 const supabase = createClient(
-  "https://xlizcyyuadwnmdqbkjfg.supabase.co",
-  "sb_publishable_3BnSyxM0zyXudw2OZXF3wA_I0cuODRG",
+  process.env.NEXT_PUBLIC_SUPABASE_URL || "https://xlizcyyuadwnmdqbkjfg.supabase.co",
+  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "sb_publishable_3BnSyxM0zyXudw2OZXF3wA_I0cuODRG",
   {
     auth: {
       // Bypass the Web Locks API used internally for multi-tab session refresh coordination.
@@ -2585,7 +2588,7 @@ PORTFOLIO: ${f(totalPts)} total points worth ~$${f(Math.round(totalPts*0.015))} 
         }),
       });
       const data = await response.json();
-      const aiText = data.text || "Sorry, I could not get a response. Please try again.";
+      const aiText = data.text || data.error || "Sorry, I could not get a response. Please try again.";
       setMsgs(p=>[...p,{role:"ai",text:aiText,id:uid+1,searched:!!data.usedSearch}]);
     } catch(err) {
       setMsgs(p=>[...p,{role:"ai",text:"Connection error. Please check your internet and try again.",id:uid+1}]);
@@ -3854,8 +3857,8 @@ function CreditOptimizer({go, profile}:{go:(s:S)=>void; profile:UserProfile}) {
      (Kaggle, 150,000 consumer records, 10 features). Train/test split:
      80/20 stratified, random_state=42. Test-set AUC: 0.8433.
      Coefficients below are the actual fitted weights (StandardScaler-
-     normalized), not estimates. See /docs/model-training.md for the
-     full pipeline (cleaning, feature engineering, SHAP analysis). ── */
+     normalized), not estimates. See docs/model-training.md and
+     ml/train_credit_model.py for the full pipeline (cleaning, feature engineering, SHAP analysis). ── */
   const FEATURE_STATS = {
     utilization: { mean: 0.3201, std: 0.3521, coef: 0.8158 },
     age:         { mean: 52.315, std: 14.7586, coef: -0.2269 },
@@ -3910,8 +3913,8 @@ function CreditOptimizer({go, profile}:{go:(s:S)=>void; profile:UserProfile}) {
      possible feature ordering) — but it now runs on real coefficients
      from the trained logistic regression rather than hand-picked weights.
      The full TreeExplainer SHAP analysis (with real Shapley values) was
-     run separately in Python during model development — see model-training
-     notebook for those results. ── */
+     run separately in Python — `python ml/train_credit_model.py --xgb`
+     reproduces those results. ── */
   const computeFactors = useCallback((pr:typeof p) => {
     const baseline = { utilization:0.3, age:45, late30:0, late60:0, late90:0, debtRatio:0.35, income:6000, openLoans:8, realEstate:1, dependents:1 };
     const features: {feature:string; impact:number; value:string; icon:string}[] = [];

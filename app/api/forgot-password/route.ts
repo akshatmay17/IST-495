@@ -32,8 +32,12 @@ export async function POST(req: NextRequest) {
       )
     }
 
+    if (!process.env.SUPABASE_SERVICE_ROLE_KEY) {
+      console.error('SUPABASE_SERVICE_ROLE_KEY is not set -- add it to .env.local (see README)')
+      return NextResponse.json({ error: 'Account management is not configured on this server.' }, { status: 500 })
+    }
     const supabase = createClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://xlizcyyuadwnmdqbkjfg.supabase.co',
       process.env.SUPABASE_SERVICE_ROLE_KEY!
     )
 

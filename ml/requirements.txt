@@ -1,0 +1,7 @@
+# Core (needed for the app's logistic regression)
+numpy>=1.26
+pandas>=2.1
+scikit-learn>=1.4
+# Optional: only for `--xgb` (XGBoost + SHAP analysis)
+xgboost>=2.0
+shap>=0.44

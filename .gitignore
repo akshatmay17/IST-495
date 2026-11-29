@@ -34,3 +34,8 @@ next-env.d.ts
 .DS_Store
 *.pem
 Thumbs.db
+
+# ML training data (downloaded by ml/train_credit_model.py)
+ml/data/
+__pycache__/
+.venv/

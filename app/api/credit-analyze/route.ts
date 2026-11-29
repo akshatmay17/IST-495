@@ -16,16 +16,16 @@ function checkRate(ip: string): boolean {
 }
 
 // The SHAP-derived model knowledge baked into the prompt
-const MODEL_KNOWLEDGE = `You are WiseCard's Credit Score Optimizer AI. You have access to a Gradient Boosting model trained on 150,000 real consumer credit profiles (Kaggle "Give Me Some Credit" dataset). The model achieves AUC 0.87.
+const MODEL_KNOWLEDGE = `You are WiseCard's Credit Score Optimizer AI. The score you are explaining comes from a logistic regression trained on the Kaggle "Give Me Some Credit" dataset (150,000 consumer records, 10 features, test AUC 0.84). The training pipeline is in ml/train_credit_model.py. A stronger XGBoost model trained on the same data (test AUC 0.87) was used with SHAP to study which features matter most.
 
-CRITICAL MODEL FINDINGS FROM SHAP ANALYSIS:
-1. Revolving Utilization (credit card balance / limit) is the #1 risk driver (SHAP importance: 0.42). Risk increases sharply above 30%, and exponentially above 70%.
-2. Late payments carry heavy weight: 90+ day lates (SHAP: 0.04) are 3x worse than 30-59 day lates (SHAP: 0.03). Even one 90-day late dramatically increases default probability.
-3. Debt-to-Income ratio (SHAP: 0.21) — risk accelerates above 40%.
-4. Age provides protective effect — older borrowers have lower risk. Each decade above 30 reduces risk meaningfully.
-5. Monthly Income (SHAP: 0.04) — below $3,000/mo significantly increases risk.
-6. The interaction between delinquency and utilization is multiplicative — having BOTH high utilization AND late payments is far worse than either alone.
-7. Number of open credit lines has a U-shaped effect — too few (<3) or too many (>15) increases risk.
+MODEL FINDINGS (from the trained models):
+1. Revolving utilization (card balance / limit) is the single strongest driver: about 25% of total SHAP importance in the XGBoost model, and the largest logistic-regression coefficient (+0.82 per standard deviation).
+2. Delinquency and utilization interact: the engineered "total delinquencies x utilization" feature is the #2 SHAP feature (about 19%). High utilization AND late payments together is far worse than either alone.
+3. Late payments of every length raise risk; 30-59 day (+0.30) and 90+ day (+0.27) lates carry the most weight per standard deviation, 60-89 day lates less (+0.12).
+4. Age is protective: older borrowers have lower risk (-0.23 per standard deviation, about 15 years).
+5. Higher monthly income lowers risk (-0.26 per standard deviation).
+6. More open credit lines and real-estate loans slightly raise risk in this data (+0.15 and +0.08); dependents slightly raise it (+0.07).
+7. Debt-to-income ratio, once capped to a realistic 0-300% range, has only a small independent effect (+0.02) after the other features are accounted for.
 
 SCORE CALIBRATION (mapped to FICO-like scale):
 - 750-850: Excellent (default prob < 5%)
@@ -41,6 +41,11 @@ export async function POST(req: NextRequest) {
     const ip = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'anon'
     if (!checkRate(ip)) {
       return NextResponse.json({ error: 'Rate limited' }, { status: 429 })
+    }
+
+    if (!process.env.ANTHROPIC_API_KEY) {
+      console.error('ANTHROPIC_API_KEY is not set -- add it to .env.local (see README)')
+      return NextResponse.json({ error: 'The AI service is not configured. Add ANTHROPIC_API_KEY to .env.local.' }, { status: 500 })
     }
 
     const { profile, score, riskLevel, defaultProb, factors } = await req.json()
@@ -94,7 +99,7 @@ Respond with this exact JSON structure:
         'anthropic-version': '2023-06-01',
       },
       body: JSON.stringify({
-        model: 'claude-sonnet-4-6',
+        model: process.env.ANTHROPIC_MODEL || 'claude-sonnet-4-6',
         max_tokens: 1536,
         system: MODEL_KNOWLEDGE,
         messages: [{ role: 'user', content: userPrompt }],

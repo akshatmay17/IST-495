@@ -1,0 +1,17 @@
+{
+  "rows_raw": 150000,
+  "rows_clean": 149999,
+  "default_rate": 0.0668,
+  "logreg_test_auc": 0.8435,
+  "xgb_test_auc": 0.8702,
+  "shap_share_top8": {
+    "RevolvingUtilizationOfUnsecuredLines": 0.2532,
+    "Delinquency_x_Utilization": 0.1875,
+    "TotalDelinquencies": 0.1557,
+    "age": 0.0746,
+    "DebtRatio": 0.0511,
+    "NumberRealEstateLoansOrLines": 0.0499,
+    "CreditLinesPerAge": 0.0481,
+    "NumberOfTimes90DaysLate": 0.0477
+  }
+}

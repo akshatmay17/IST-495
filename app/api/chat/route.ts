@@ -56,6 +56,11 @@ export async function POST(req: NextRequest) {
       )
     }
 
+    if (!process.env.ANTHROPIC_API_KEY) {
+      console.error('ANTHROPIC_API_KEY is not set -- add it to .env.local (see README)')
+      return NextResponse.json({ error: 'The AI service is not configured. Add ANTHROPIC_API_KEY to .env.local.' }, { status: 500 })
+    }
+
     const body = await req.json()
     const { messages, systemPrompt } = body
 
@@ -75,7 +80,7 @@ export async function POST(req: NextRequest) {
         'anthropic-version': '2023-06-01',
       },
       body: JSON.stringify({
-        model: 'claude-sonnet-4-6',
+        model: process.env.ANTHROPIC_MODEL || 'claude-sonnet-4-6',
         max_tokens: 1536,
         system: fullSystemPrompt,
         messages: cappedMessages,

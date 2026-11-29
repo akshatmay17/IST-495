@@ -19,7 +19,7 @@ export const runtime = 'nodejs'
 export const maxDuration = 60
 
 const API_URL = process.env.ANTHROPIC_API_URL || 'https://api.anthropic.com/v1/messages'
-const MODEL = process.env.OPPORTUNITIES_MODEL || 'claude-sonnet-4-6'
+const MODEL = process.env.OPPORTUNITIES_MODEL || process.env.ANTHROPIC_MODEL || 'claude-sonnet-4-6'
 
 // Vercel caps request bodies at 4.5 MB. A 3 MB PDF is ~4 MB once base64-encoded.
 const MAX_PDF_BYTES = 3 * 1024 * 1024
