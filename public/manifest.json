@@ -4,8 +4,8 @@
     "description": "Save more on every credit card spend with AI-powered optimization",
     "start_url": "/",
     "display": "standalone",
-    "background_color": "#F3F6FB",
-    "theme_color": "#2563EB",
+    "background_color": "#F5F5F7",
+    "theme_color": "#F5F5F7",
     "orientation": "portrait-primary",
     "icons": [
       {

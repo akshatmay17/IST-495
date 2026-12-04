@@ -46,7 +46,7 @@ export function Sidebar({ active, go, theme, toggleTheme, profile, onSignOut }: 
       {/* Identity */}
       <div style={{padding:"0 16px 20px",borderBottom:"1px solid var(--border)",marginBottom:8,overflow:"hidden"}}>
         <div style={{display:"flex",alignItems:"center",gap:12}}>
-          <div style={{width:36,height:36,borderRadius:10,background:"var(--accent)",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0,fontSize:14,fontWeight:700,color:"white"}}>
+          <div style={{width:36,height:36,borderRadius:"50%",background:"linear-gradient(180deg,#A5A5AA,#86868B)",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0,fontSize:15,fontWeight:600,color:"white"}}>
             {profile.name?.[0]||"W"}
           </div>
           <div style={{opacity:expanded?1:0,transition:"opacity .2s",whiteSpace:"nowrap",minWidth:0}}>
@@ -63,7 +63,7 @@ export function Sidebar({ active, go, theme, toggleTheme, profile, onSignOut }: 
       <div style={{flex:1,overflowY:"auto",overflowX:"hidden",padding:"0 8px"}}>
         {groups.map((g,gi) => (
           <div key={gi} style={{marginBottom:4}}>
-            {g.label && expanded && <div style={{fontSize:10,fontWeight:600,color:"var(--text3)",letterSpacing:"1.2px",padding:"12px 12px 6px",textTransform:"uppercase"}}>{g.label}</div>}
+            {g.label && expanded && <div style={{fontSize:13,fontWeight:600,color:"var(--text2)",letterSpacing:"-.01em",padding:"12px 12px 6px"}}>{g.label}</div>}
             {!g.label && !expanded && <div style={{height:4}}/>}
             {g.label && !expanded && <div style={{height:1,background:"var(--border)",margin:"8px 12px"}}/>}
             {g.items.map(item => {

@@ -176,15 +176,20 @@ export function Toggle({ on, set }: { on:boolean; set:()=>void }) {
 
 export function PageHead({ title, sub, right, back }: { title:string; sub?:string; right?:React.ReactNode; back?:()=>void }) {
   return (
-    <div className="px" style={{paddingTop:60,paddingBottom:28,display:"flex",justifyContent:"space-between",alignItems:"flex-end"}}>
-      <div style={{display:"flex",alignItems:"flex-end",gap:12}}>
-        {back && <button onClick={back} className="btn-ghost press" style={{padding:"8px 14px",fontSize:14}}> Back</button>}
+    <div className="px" style={{paddingTop:56,paddingBottom:24}}>
+      {back && (
+        <button onClick={back} className="press" style={{display:"inline-flex",alignItems:"center",gap:2,marginBottom:10,marginLeft:-4,padding:"4px 4px",background:"none",border:"none",color:"var(--accent)",fontSize:15}}>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+          Back
+        </button>
+      )}
+      <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-end",gap:16}}>
         <div>
-          <h1 className="serif" style={{fontSize:32,fontWeight:600,lineHeight:1.15,letterSpacing:"-.5px",marginBottom:sub?5:0}}>{title}</h1>
-          {sub && <p style={{fontSize:14,color:"var(--text2)"}}>{sub}</p>}
+          <h1 style={{fontSize:34,fontWeight:700,lineHeight:1.12,letterSpacing:"-.022em",color:"var(--text)",marginBottom:sub?6:0}}>{title}</h1>
+          {sub && <p style={{fontSize:15,color:"var(--text2)"}}>{sub}</p>}
         </div>
+        {right}
       </div>
-      {right}
     </div>
   );
 }

@@ -56,7 +56,7 @@ export function Compare({ go, cards }: { go:(s:S)=>void; cards:CreditCard[] }) {
         <div className="mobile-stack" style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10,marginBottom:20}}>
           {[{val:a,set:setA,label:"Card A"},{val:b,set:setB,label:"Card B"}].map(({val,set,label})=>(
             <div key={label}>
-              <p style={{color:"var(--text3)",fontSize:12,fontWeight:600,textTransform:"uppercase",letterSpacing:.8,marginBottom:7}}>{label}</p>
+              <p style={{color:"var(--text2)",fontSize:12,fontWeight:600,letterSpacing:"-.01em",marginBottom:7}}>{label}</p>
               <select className="field" value={val} onChange={e=>set(e.target.value)} style={{fontSize:13,padding:"10px 12px"}}>
                 {allCards.map(c=><option key={c.dbId} value={c.dbId}>{c.name} ({c.issuer})</option>)}
               </select>
@@ -81,7 +81,7 @@ export function Compare({ go, cards }: { go:(s:S)=>void; cards:CreditCard[] }) {
             <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10,marginBottom:18}}>
               {[cA,cB].map(c=>(
                 <div key={c.dbId} className="card-shimmer" style={{background:c.gradient,borderRadius:14,padding:"16px 14px",position:"relative",overflow:"hidden"}}>
-                  <p style={{color:"rgba(255,255,255,.55)",fontSize:11,letterSpacing:1,textTransform:"uppercase"}}>{c.issuer}</p>
+                  <p style={{fontWeight:600,color:"rgba(255,255,255,.55)",fontSize:13,letterSpacing:"-.01em"}}>{c.issuer}</p>
                   <p style={{color:"#fff",fontSize:15,fontWeight:700,marginTop:3}}>{c.name}</p>
                   <p style={{color:"rgba(255,255,255,.6)",fontSize:12,marginTop:5}}>{c.rewardRate}</p>
                 </div>
@@ -95,7 +95,7 @@ export function Compare({ go, cards }: { go:(s:S)=>void; cards:CreditCard[] }) {
                   const winner = v.netValue > other.netValue;
                   return (
                     <div key={c.dbId} className="card-surface" style={{padding:14,border:winner?"2px solid var(--green)":"1px solid var(--border)"}}>
-                      {winner && <div style={{fontSize:9,fontWeight:700,color:"var(--green)",textTransform:"uppercase",letterSpacing:.5,marginBottom:6}}>⭐ Better Value</div>}
+                      {winner && <div style={{fontSize:13,fontWeight:700,color:"var(--green)",letterSpacing:"-.01em",marginBottom:6}}>⭐ Better Value</div>}
                       <div style={{fontSize:11,color:"var(--text2)",marginBottom:2}}>Est. Annual Rewards</div>
                       <div style={{fontSize:18,fontWeight:700,color:"var(--text)"}}>${v.annualRewards}</div>
                       <div style={{fontSize:11,color:"var(--text2)",marginTop:6,marginBottom:2}}>Net Annual Value</div>
@@ -113,7 +113,7 @@ export function Compare({ go, cards }: { go:(s:S)=>void; cards:CreditCard[] }) {
                 return (
                   <div key={label} style={{display:"grid",gridTemplateColumns:"1fr 100px 1fr",padding:"12px 14px",borderBottom:i<arr.length-1?"1px solid var(--border)":"none",alignItems:"center",gap:6}}>
                     <p style={{color:w==="a"?"var(--green)":"var(--text)",fontSize:13,fontWeight:w==="a"?700:400}}>{fmt(cA)}</p>
-                    <p style={{color:"var(--text3)",fontSize:11,textAlign:"center",fontWeight:600,textTransform:"uppercase",letterSpacing:.5}}>{label}</p>
+                    <p style={{color:"var(--text2)",fontSize:13,textAlign:"center",fontWeight:600,letterSpacing:"-.01em"}}>{label}</p>
                     <p style={{color:w==="b"?"var(--green)":"var(--text)",fontSize:13,fontWeight:w==="b"?700:400,textAlign:"right"}}>{fmt(cB)}</p>
                   </div>
                 );

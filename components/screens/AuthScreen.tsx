@@ -59,26 +59,24 @@ export function AuthScreen({onAuth}:{onAuth:(user:any)=>void}) {
       <div style={{width:"100%",maxWidth:400}}>
         {/* Logo */}
         <div style={{textAlign:"center",marginBottom:32}}>
-          <div style={{width:50,height:50,borderRadius:13,background:"var(--accent)",display:"flex",alignItems:"center",justifyContent:"center",margin:"0 auto 18px"}}>
-            <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-              <rect x="1" y="4" width="22" height="16" rx="2"/>
-              <line x1="1" y1="10" x2="23" y2="10"/>
-            </svg>
-          </div>
-          <div style={{fontSize:12,letterSpacing:2,fontWeight:600,marginBottom:8,color:"var(--accent)",textTransform:"uppercase"}}>WiseCard</div>
-          <h1 style={{fontSize:26,fontWeight:700,lineHeight:1.2,letterSpacing:"-.5px",color:"var(--text)"}}>
+          <svg width="52" height="52" viewBox="0 0 24 24" aria-hidden="true" style={{display:"block",margin:"0 auto 20px"}}>
+            <rect x="1.5" y="5" width="21" height="14" rx="3" fill="var(--text)"/>
+            <rect x="1.5" y="8.5" width="21" height="2.6" fill="var(--bg)" opacity=".9"/>
+            <rect x="4.5" y="13.6" width="4.4" height="2.8" rx=".8" fill="#F5C451"/>
+          </svg>
+          <h1 style={{fontSize:32,fontWeight:700,lineHeight:1.15,letterSpacing:"-.025em",color:"var(--text)"}}>
             {mode==="login"?"Welcome back":mode==="signup"?"Get started":"Reset password"}
           </h1>
-          <p style={{color:"var(--text2)",fontSize:14,marginTop:6}}>
-            {mode==="login"?"Sign in to your account":mode==="signup"?"Start optimizing your cards":"Enter your email and we'll send a reset link"}
+          <p style={{color:"var(--text2)",fontSize:17,marginTop:8}}>
+            {mode==="login"?"Sign in to WiseCard":mode==="signup"?"Create your WiseCard account":"Enter your email and we'll send a reset link"}
           </p>
         </div>
 
         {/* Form */}
-        <div style={{background:"var(--surface)",border:"1px solid var(--border)",borderRadius:12,padding:"28px 24px",boxShadow:"var(--shadow-lg)"}}>
+        <div style={{background:"var(--surface)",borderRadius:18,padding:"28px 24px",boxShadow:"var(--elev-2)"}}>
           {mode==="signup" && (
             <div style={{marginBottom:16}}>
-              <label style={{fontSize:13,color:"var(--text2)",fontWeight:500,display:"block",marginBottom:8}}>Your Name</label>
+              <label style={{fontSize:13,color:"var(--text2)",fontWeight:500,display:"block",marginBottom:8}}>Your name</label>
               <input className="field" placeholder="First name" value={name} onChange={e=>setName(e.target.value)} style={{padding:"13px 16px"}}/>
             </div>
           )}

@@ -20,13 +20,13 @@ export function About({ go }: { go:(s:S)=>void }) {
           <div style={{width:60,height:60,borderRadius:16,background:"var(--accent)",display:"flex",alignItems:"center",justifyContent:"center",margin:"0 auto 16px"}}>
             <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
           </div>
-          <p style={{color:"var(--accent)",fontSize:14,fontWeight:700,letterSpacing:1.5,textTransform:"uppercase",marginBottom:4}}>WiseCard</p>
+          <p style={{color:"var(--accent)",fontSize:14,fontWeight:700,letterSpacing:"-.01em",marginBottom:4}}>WiseCard</p>
           <p style={{color:"var(--text)",fontSize:26,fontWeight:800,marginBottom:4}}>Version 1.3.0</p>
           <p style={{color:"var(--text2)",fontSize:14}}>Save more on every card spend</p>
         </div>
 
         <div className="card-surface" style={{padding:"18px 20px",marginBottom:16}}>
-          <p style={{color:"var(--text3)",fontSize:12,fontWeight:700,textTransform:"uppercase",letterSpacing:.8,marginBottom:14}}>App Info</p>
+          <p style={{color:"var(--text2)",fontSize:12,fontWeight:700,letterSpacing:"-.01em",marginBottom:14}}>App Info</p>
           {[
             ["Version","1.3.0"],["Build","2026.06.18"],["Platform","Web / PWA"],
             ["Cards in Database","50+"],["Features","54 across 9 modules"],["AI Model","Claude Sonnet"],
@@ -38,7 +38,7 @@ export function About({ go }: { go:(s:S)=>void }) {
           ))}
         </div>
 
-        <p style={{color:"var(--text3)",fontSize:12,fontWeight:700,textTransform:"uppercase",letterSpacing:.8,marginBottom:10}}>Changelog</p>
+        <p style={{color:"var(--text2)",fontSize:12,fontWeight:700,letterSpacing:"-.01em",marginBottom:10}}>Changelog</p>
         {changes.map(({v,date,items})=>(
           <div key={v} className="card-surface" style={{padding:"16px 18px",marginBottom:10}}>
             <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:10}}>

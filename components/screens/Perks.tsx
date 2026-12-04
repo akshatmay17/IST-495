@@ -27,7 +27,7 @@ export function Perks({ cards }: { cards:CreditCard[] }) {
   };
 
   // Color system — three jewel tones
-  const colors = { blue:"#5B8DB8", green:"#5B9A6F", amber:"#C4875C" };
+  const colors = { blue:"#0A84FF", green:"#34C759", amber:"#FF9500" };
 
   // Dynamic perks based on owned cards
   const perksByCard: {card:string; dbId:string; perks:{name:string;icon:string;total:number;resets:string;color:string}[]}[] = [
@@ -116,7 +116,7 @@ export function Perks({ cards }: { cards:CreditCard[] }) {
     <div className="screen desktop-content screen-enter">
       <div className="px" style={{paddingTop:8}}>
         
-        <h1 style={{fontSize:24,fontWeight:500,color:"var(--text)",letterSpacing:"-.3px",margin:"0 0 24px"}}>Rewards</h1>
+        <h1 style={{fontSize:34,fontWeight:700,color:"var(--text)",letterSpacing:"-.022em",lineHeight:1.12,margin:"0 0 24px"}}>Rewards</h1>
 
         {/* Vault hero */}
         <div style={{textAlign:"center",padding:"28px 20px 24px"}}>
@@ -126,7 +126,7 @@ export function Perks({ cards }: { cards:CreditCard[] }) {
             {[
               {key:"all" as const,label:"Total",value:`$${totalValue.toLocaleString()}`,color:"var(--text)"},
               {key:"remaining" as const,label:"Remaining",value:`$${totalRemaining.toLocaleString()}`,color:colors.green},
-              {key:"expiring" as const,label:"Expiring",value:`$${expiring}`,color:colors.amber},
+              {key:"expiring" as const,label:"Almost used",value:`$${expiring}`,color:colors.amber},
             ].map(m => (
               <div key={m.key} onClick={()=>setFilter(m.key)} className="press" style={{padding:"10px 24px",cursor:"pointer",textAlign:"center",position:"relative"}}>
                 <div style={{fontSize:16,fontWeight:500,letterSpacing:"-.3px",color:m.color,opacity:filter===m.key?1:0.45,transition:"opacity .2s"}}>{m.value}</div>
@@ -190,14 +190,14 @@ export function Perks({ cards }: { cards:CreditCard[] }) {
         {/* AI insight */}
         {expiring > 0 && (
           <div style={{padding:"14px 16px",borderRadius:10,marginBottom:4,fontSize:12,color:"var(--text2)",lineHeight:1.6,background:`linear-gradient(135deg,${colors.amber}08,${colors.amber}02)`,border:`1px solid ${colors.amber}18`}}>
-            <Icon name="cpu" size={13} color={colors.amber}/> <span style={{fontWeight:500,color:"var(--text)"}}>${expiring} expiring within 30 days.</span> Use your highest unused benefit before it resets.
+            <Icon name="cpu" size={13} color={colors.amber}/> <span style={{fontWeight:500,color:"var(--text)"}}>${expiring} left on credits you&apos;ve nearly used.</span> Use your highest unused benefit before it resets.
           </div>
         )}
 
         {/* Offers */}
         {filteredOffers.length > 0 && (
           <div>
-            <div style={{fontSize:11,color:"var(--text3)",fontWeight:500,letterSpacing:".8px",textTransform:"uppercase",margin:"24px 0 10px"}}>Offers</div>
+            <div style={{fontSize:20,color:"var(--text)",fontWeight:700,letterSpacing:"-.02em",margin:"28px 0 12px"}}>Offers</div>
             {filteredOffers.map((o,i) => {
               const isExpanded = expandedOffer === `${o.card}-${o.title}`;
               return (
@@ -229,7 +229,7 @@ export function Perks({ cards }: { cards:CreditCard[] }) {
         {/* Credits */}
         {filteredPerks.length > 0 && (
           <div>
-            <div style={{fontSize:11,color:"var(--text3)",fontWeight:500,letterSpacing:".8px",textTransform:"uppercase",margin:"24px 0 10px"}}>Credits</div>
+            <div style={{fontSize:20,color:"var(--text)",fontWeight:700,letterSpacing:"-.02em",margin:"28px 0 12px"}}>Credits</div>
             {filteredPerks.map((p,i) => {
               const remaining = p.total - p.used;
               const pct = p.total > 0 ? Math.round(p.used / p.total * 100) : 0;

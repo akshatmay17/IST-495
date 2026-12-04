@@ -33,7 +33,7 @@ export function Notifications({ go, cards }: { go:(s:S)=>void; cards:CreditCard[
       <div className="px">
         {alerts.length>0&&(
           <>
-            <p style={{color:"var(--text3)",fontSize:12,fontWeight:700,textTransform:"uppercase",letterSpacing:.8,marginBottom:10}}>Recent</p>
+            <p style={{color:"var(--text2)",fontSize:12,fontWeight:700,letterSpacing:"-.01em",marginBottom:10}}>Recent</p>
             <div className="card-surface" style={{marginBottom:24,overflow:"hidden"}}>
               {alerts.map((a,i)=>(
                 <div key={i} style={{padding:"14px 16px",borderBottom:i<alerts.length-1?"1px solid var(--border)":"none",display:"flex",gap:12,alignItems:"flex-start"}}>
@@ -48,7 +48,7 @@ export function Notifications({ go, cards }: { go:(s:S)=>void; cards:CreditCard[
             </div>
           </>
         )}
-        <p style={{color:"var(--text3)",fontSize:12,fontWeight:700,textTransform:"uppercase",letterSpacing:.8,marginBottom:10}}>Preferences</p>
+        <p style={{color:"var(--text2)",fontSize:12,fontWeight:700,letterSpacing:"-.01em",marginBottom:10}}>Preferences</p>
         <div className="card-surface" style={{overflow:"hidden"}}>
           {([
             ["paymentDue","card","Payment Reminders","7 and 3 days before due dates"],

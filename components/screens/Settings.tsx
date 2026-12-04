@@ -39,7 +39,7 @@ export function Settings({ go, profile, theme, toggleTheme, onSignOut }: { go:(s
         </div>
 
         {/* Feature toggles */}
-        <p style={{color:"var(--text3)",fontSize:12,fontWeight:700,textTransform:"uppercase",letterSpacing:.8,marginBottom:10}}>Features</p>
+        <p style={{color:"var(--text2)",fontSize:12,fontWeight:700,letterSpacing:"-.01em",marginBottom:10}}>Features</p>
         <div className="au card-surface" style={{overflow:"hidden",marginBottom:20}}>
           {([
             ["ai","chat","AI Advisor","Personalized financial intelligence"],
@@ -64,7 +64,7 @@ export function Settings({ go, profile, theme, toggleTheme, onSignOut }: { go:(s
         </div>
 
         {/* Account links */}
-        <p style={{color:"var(--text3)",fontSize:12,fontWeight:700,textTransform:"uppercase",letterSpacing:.8,marginBottom:10}}>Account</p>
+        <p style={{color:"var(--text2)",fontSize:12,fontWeight:700,letterSpacing:"-.01em",marginBottom:10}}>Account</p>
         <div className="au d2 card-surface" style={{overflow:"hidden",marginBottom:20}}>
           {([
             ["edit","Edit Profile","Update your info and spending",()=>go("edit-profile")],

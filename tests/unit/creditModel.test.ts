@@ -71,7 +71,7 @@ describe("featureImpacts", () => {
     expect(f).toHaveLength(10);
     const sizes = f.map((x) => Math.abs(x.impact));
     expect([...sizes].sort((a, b) => b - a)).toEqual(sizes);
-    expect(f[0].feature).toMatch(/Utilization|90\+/);
+    expect(f[0].feature).toMatch(/utilization|90\+/i);
   });
 
   it("reports zero impact for a profile equal to the baseline", () => {

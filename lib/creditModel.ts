@@ -87,7 +87,7 @@ export function riskLevelFor(risk: number): string {
   return band.risk;
 }
 
-export type FactorImpact = { feature: string; impact: number; value: string; icon: string };
+export type FactorImpact = { feature: string; impact: number; value: string };
 
 /**
  * Per-feature impact by single-feature perturbation: start from a
@@ -99,45 +99,44 @@ export type FactorImpact = { feature: string; impact: number; value: string; ico
 export function featureImpacts(pr: CreditInputs): FactorImpact[] {
   const baseline: CreditInputs = { utilization: 0.3, age: 45, late30: 0, late60: 0, late90: 0, debtRatio: 0.35, income: 6000, openLoans: 8, realEstate: 1, dependents: 1 };
   const baseScore = scoreProfile(baseline).score;
-  const pairs: [string, keyof CreditInputs, (v: number) => string, string][] = [
-    ["Credit Utilization", "utilization", v => `${(v * 100).toFixed(0)}%`, "📊"],
-    ["90+ Day Late Payments", "late90", v => `${v}`, "🚨"],
-    ["60-89 Day Late", "late60", v => `${v}`, "⚠️"],
-    ["30-59 Day Late", "late30", v => `${v}`, "📋"],
-    ["Debt-to-Income", "debtRatio", v => `${(v * 100).toFixed(0)}%`, "💳"],
-    ["Age", "age", v => `${v}`, "🎂"],
-    ["Monthly Income", "income", v => `$${v.toLocaleString()}`, "💰"],
-    ["Open Credit Lines", "openLoans", v => `${v}`, "🏦"],
-    ["Real Estate Loans", "realEstate", v => `${v}`, "🏠"],
-    ["Dependents", "dependents", v => `${v}`, "👨‍👩‍👧"],
+  const pairs: [string, keyof CreditInputs, (v: number) => string][] = [
+    ["Credit utilization", "utilization", v => `${(v * 100).toFixed(0)}%`],
+    ["90+ days late", "late90", v => `${v}`],
+    ["60–89 days late", "late60", v => `${v}`],
+    ["30–59 days late", "late30", v => `${v}`],
+    ["Debt-to-income", "debtRatio", v => `${(v * 100).toFixed(0)}%`],
+    ["Age", "age", v => `${v}`],
+    ["Monthly income", "income", v => `$${v.toLocaleString()}`],
+    ["Open credit lines", "openLoans", v => `${v}`],
+    ["Real estate loans", "realEstate", v => `${v}`],
+    ["Dependents", "dependents", v => `${v}`],
   ];
-  const features: FactorImpact[] = pairs.map(([label, key, fmt, icon]) => ({
+  const features: FactorImpact[] = pairs.map(([label, key, fmt]) => ({
     feature: label,
     impact: baseScore - scoreProfile({ ...baseline, [key]: pr[key] }).score,
     value: fmt(pr[key]),
-    icon,
   }));
   return features.sort((a, b) => Math.abs(b.impact) - Math.abs(a.impact));
 }
 
-export type Scenario = { label: string; current: number; improved: number; gain: number; icon: string };
+export type Scenario = { label: string; current: number; improved: number; gain: number };
 
 /** Counterfactual "what if" scenarios that raise the score, best gain first (max 6). */
 export function whatIfScenarios(p: CreditInputs, score: number): Scenario[] {
   const scenarios: Scenario[] = [];
-  const add = (label: string, changed: CreditInputs, icon: string) => {
+  const add = (label: string, changed: CreditInputs) => {
     const ns = scoreProfile(changed).score;
-    scenarios.push({ label, current: score, improved: ns, gain: ns - score, icon });
+    scenarios.push({ label, current: score, improved: ns, gain: ns - score });
   };
-  if (p.utilization > 0.3) add("Reduce utilization to 30%", { ...p, utilization: 0.3 }, "📉");
-  if (p.utilization > 0.1) add("Drop utilization to 10%", { ...p, utilization: 0.1 }, "🎯");
-  if (p.late90 > 0) add("Clear 90-day late payments", { ...p, late90: 0 }, "🧹");
-  if (p.late30 > 0 || p.late60 > 0 || p.late90 > 0) add("Clear ALL late payments", { ...p, late30: 0, late60: 0, late90: 0 }, "✨");
-  if (p.debtRatio > 0.35) add("Lower debt ratio to 30%", { ...p, debtRatio: 0.3 }, "📊");
-  if (p.income < 8000) add("Increase income by 30%", { ...p, income: p.income * 1.3 }, "💼");
+  if (p.utilization > 0.3) add("Reduce utilization to 30%", { ...p, utilization: 0.3 });
+  if (p.utilization > 0.1) add("Drop utilization to 10%", { ...p, utilization: 0.1 });
+  if (p.late90 > 0) add("Clear 90-day late payments", { ...p, late90: 0 });
+  if (p.late30 > 0 || p.late60 > 0 || p.late90 > 0) add("Clear ALL late payments", { ...p, late30: 0, late60: 0, late90: 0 });
+  if (p.debtRatio > 0.35) add("Lower debt ratio to 30%", { ...p, debtRatio: 0.3 });
+  if (p.income < 8000) add("Increase income by 30%", { ...p, income: p.income * 1.3 });
   const bestScore = scoreProfile({ ...p, utilization: 0.1, late30: 0, late60: 0, late90: 0, debtRatio: 0.2 }).score;
   if (bestScore > score + 20) {
-    scenarios.push({ label: "Best achievable profile", current: score, improved: bestScore, gain: bestScore - score, icon: "🏆" });
+    scenarios.push({ label: "Best achievable profile", current: score, improved: bestScore, gain: bestScore - score });
   }
   // Only show changes that actually help
   return scenarios.filter((s) => s.gain > 0).sort((a, b) => b.gain - a.gain).slice(0, 6);

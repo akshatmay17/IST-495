@@ -34,7 +34,7 @@ export function Cards({ cards, go, onDelete, onToggleFreeze }: { cards:CreditCar
     </div>
   );
 
-  const design = getDesign(c.issuer);
+  const design = { ...getDesign(c.issuer), bg: c.gradient || getDesign(c.issuer).bg };
   const util = c.limit > 0 ? Math.round(c.balance / c.limit * 100) : 0;
   const utilLabel = util < 30 ? "Healthy" : util < 50 ? "Fair" : "High";
 
@@ -53,18 +53,19 @@ export function Cards({ cards, go, onDelete, onToggleFreeze }: { cards:CreditCar
     <div className="screen desktop-content screen-enter">
       {/* Stage — transparent gradient background from card color */}
       <div style={{position:"relative",padding:"12px 20px 20px",marginBottom:20,borderRadius:"0 0 16px 16px",overflow:"hidden"}}>
-        <div style={{position:"absolute",inset:0,background:`linear-gradient(160deg, ${design.stageTint} 0%, transparent 60%)`,pointerEvents:"none",transition:"background .5s"}}/>
+        <div style={{position:"absolute",inset:0,background:"transparent",pointerEvents:"none",transition:"background .5s"}}/>
 
         {/* Header */}
         <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:20,position:"relative"}}>
           <div style={{display:"flex",alignItems:"center",gap:12}}>
             <div>
-              <div style={{fontSize:13,color:"var(--text2)"}}>
+              <h1 style={{fontSize:34,fontWeight:700,color:"var(--text)",letterSpacing:"-.022em",lineHeight:1.12}}>Wallet</h1>
+              <div style={{fontSize:15,color:"var(--text2)",marginTop:6}}>
                 {cards.length} {cards.length===1?"card":"cards"} · {cards.reduce((s,cd)=>s+cd.points,0).toLocaleString()} points
               </div>
             </div>
           </div>
-          <button onClick={()=>go("add-card")} className="press spring-hover" style={{padding:"8px 16px",borderRadius:8,border:"1px solid var(--border2)",background:"transparent",color:"var(--text)",fontSize:12,fontWeight:500,cursor:"pointer"}}>+ Add card</button>
+          <button onClick={()=>go("add-card")} className="btn-gold" style={{padding:"8px 16px",fontSize:14}}>Add card</button>
         </div>
 
         {/* Card carousel */}
@@ -74,7 +75,7 @@ export function Cards({ cards, go, onDelete, onToggleFreeze }: { cards:CreditCar
           <div style={{display:"flex",transition:dragging?"none":"transform .45s cubic-bezier(.22,1,.36,1)",
             transform:`translateX(${-activeIdx*100+(dragX/6)}%)`,userSelect:"none"}}>
             {cards.map((cd,i) => {
-              const d = getDesign(cd.issuer);
+              const d = { ...getDesign(cd.issuer), bg: cd.gradient || getDesign(cd.issuer).bg };
               const isActive = i === activeIdx;
               return (
                 <div key={cd.id} style={{minWidth:"100%",display:"flex",justifyContent:"center",padding:"4px 16px",boxSizing:"border-box"}}>
@@ -92,7 +93,7 @@ export function Cards({ cards, go, onDelete, onToggleFreeze }: { cards:CreditCar
                     <div style={{position:"absolute",inset:0,background:"linear-gradient(125deg,rgba(255,255,255,.1) 0%,transparent 40%,rgba(255,255,255,.02) 80%,transparent 100%)",pointerEvents:"none"}}/>
                     <div style={{position:"relative",zIndex:1}}>
                       <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start"}}>
-                        <div style={{fontSize:11,letterSpacing:"1.5px",textTransform:"uppercase",color:"rgba(255,255,255,.45)",fontWeight:500}}>{cd.issuer}</div>
+                        <div style={{fontSize:13,letterSpacing:"-.01em",color:"rgba(255,255,255,.45)",fontWeight:600}}>{cd.issuer}</div>
                         <div style={{fontSize:10,letterSpacing:"1px",color:"rgba(255,255,255,.35)",fontWeight:500}}>{d.network}</div>
                       </div>
                       <div style={{width:34,height:26,borderRadius:5,background:"linear-gradient(145deg,#d4a847,#b8922e)",margin:"14px 0",opacity:.85,boxShadow:"0 1px 2px rgba(0,0,0,.15)"}}/>
@@ -100,7 +101,7 @@ export function Cards({ cards, go, onDelete, onToggleFreeze }: { cards:CreditCar
                     </div>
                     <div style={{position:"relative",zIndex:1,display:"flex",justifyContent:"space-between",alignItems:"flex-end"}}>
                       <div>
-                        <div style={{fontSize:11.5,letterSpacing:"1.2px",textTransform:"uppercase",color:"rgba(255,255,255,.55)"}}>{cd.name.length > 20 ? cd.name.slice(0,20) : cd.name}</div>
+                        <div style={{fontWeight:600,fontSize:13.5,letterSpacing:"-.01em",color:"rgba(255,255,255,.55)"}}>{cd.name.length > 20 ? cd.name.slice(0,20) : cd.name}</div>
                       </div>
                       <div style={{textAlign:"right"}}>
                         <div style={{fontSize:9,color:"rgba(255,255,255,.2)",letterSpacing:".5px"}}>VALID THRU</div>
@@ -159,7 +160,7 @@ export function Cards({ cards, go, onDelete, onToggleFreeze }: { cards:CreditCar
               {[
                 {label:"Balance",value:`$${c.balance.toLocaleString()}`},
                 {label:"Available",value:`$${(c.limit-c.balance).toLocaleString()}`},
-                {label:"Due",value:c.dueDate||"Aug 15"},
+                {label:"Due",value:c.dueDate?new Date(c.dueDate+"T00:00:00").toLocaleDateString("en-US",{month:"short",day:"numeric"}):"—"},
                 {label:"Minimum",value:`$${c.minPayment||25}`},
               ].map((s,i) => (
                 <div key={i} style={{flex:1,textAlign:"center",borderRight:i<3?"1px solid var(--border)":"none"}}>
@@ -181,11 +182,6 @@ export function Cards({ cards, go, onDelete, onToggleFreeze }: { cards:CreditCar
             </div>
 
             {/* Actions */}
-            <div style={{display:"flex",gap:8,marginBottom:16}}>
-              <button className="press spring-hover" style={{flex:1,padding:"11px 0",borderRadius:8,border:"none",background:"var(--text)",color:"var(--surface)",fontSize:13,fontWeight:500,cursor:"pointer"}}>Pay now</button>
-              <button className="press spring-hover" style={{flex:1,padding:"11px 0",borderRadius:8,border:"1px solid var(--border2)",background:"transparent",color:"var(--text)",fontSize:13,fontWeight:500,cursor:"pointer"}}>Autopay</button>
-              <button onClick={()=>onToggleFreeze?.(c.id)} className="press spring-hover" style={{padding:"11px 16px",borderRadius:8,border:"1px solid var(--border2)",background:"transparent",color:"var(--text2)",cursor:"pointer"}}><Icon name={c.isFrozen?"unlock":"lock"} size={14} strokeWidth={1.5}/></button>
-            </div>
 
             {/* AI Insight */}
             {util > 15 && (
@@ -196,7 +192,7 @@ export function Cards({ cards, go, onDelete, onToggleFreeze }: { cards:CreditCar
 
             {/* Offers */}
             {c.offers.length > 0 && (<>
-              <div style={{fontSize:11,color:"var(--text3)",fontWeight:500,letterSpacing:".8px",textTransform:"uppercase",margin:"4px 0 10px"}}>Offers</div>
+              <div style={{fontSize:20,color:"var(--text)",fontWeight:700,letterSpacing:"-.02em",margin:"28px 0 12px"}}>Offers</div>
               {c.offers.map((o,i) => (
                 <div key={i} style={{display:"flex",alignItems:"center",justifyContent:"space-between",padding:"12px 0",borderBottom:i<c.offers.length-1?"1px solid var(--border)":"none",cursor:"pointer",transition:"padding-left .2s"}}
                   onMouseEnter={e=>(e.currentTarget.style.paddingLeft="4px")} onMouseLeave={e=>(e.currentTarget.style.paddingLeft="0")}>
@@ -210,7 +206,7 @@ export function Cards({ cards, go, onDelete, onToggleFreeze }: { cards:CreditCar
             </>)}
 
             {/* Earning rate */}
-            <div style={{fontSize:11,color:"var(--text3)",fontWeight:500,letterSpacing:".8px",textTransform:"uppercase",margin:"20px 0 10px"}}>Earning rate</div>
+            <div style={{fontSize:20,color:"var(--text)",fontWeight:700,letterSpacing:"-.02em",margin:"28px 0 12px"}}>Earning rate</div>
             <div style={{fontSize:12,color:"var(--text2)",marginBottom:8}}>{c.rewardRate}</div>
           </div>
         )}
@@ -231,7 +227,7 @@ export function Cards({ cards, go, onDelete, onToggleFreeze }: { cards:CreditCar
               ))}
             </div>
             {c.bestPlaces?.length > 0 && (<>
-              <div style={{fontSize:11,color:"var(--text3)",fontWeight:500,letterSpacing:".8px",textTransform:"uppercase",margin:"8px 0 10px"}}>Best places to use</div>
+              <div style={{fontSize:20,color:"var(--text)",fontWeight:700,letterSpacing:"-.02em",margin:"28px 0 12px"}}>Best places to use</div>
               <div style={{display:"flex",flexWrap:"wrap",gap:6}}>
                 {c.bestPlaces.map((p,i) => (
                   <span key={i} style={{fontSize:11,padding:"5px 10px",borderRadius:6,border:"1px solid var(--border)",color:"var(--text2)"}}>{p}</span>
@@ -256,13 +252,13 @@ export function Cards({ cards, go, onDelete, onToggleFreeze }: { cards:CreditCar
               </div>
             ))}
             {c.bestFor?.length > 0 && (<>
-              <div style={{fontSize:11,color:"var(--text3)",fontWeight:500,letterSpacing:".8px",textTransform:"uppercase",margin:"20px 0 10px"}}>Best for</div>
+              <div style={{fontSize:20,color:"var(--text)",fontWeight:700,letterSpacing:"-.02em",margin:"28px 0 12px"}}>Best for</div>
               {c.bestFor.map((b,i) => (
                 <div key={i} style={{fontSize:13,color:"var(--text2)",padding:"6px 0"}}>{b}</div>
               ))}
             </>)}
             {c.notGoodFor?.length > 0 && (<>
-              <div style={{fontSize:11,color:"var(--text3)",fontWeight:500,letterSpacing:".8px",textTransform:"uppercase",margin:"20px 0 10px"}}>Not ideal for</div>
+              <div style={{fontSize:20,color:"var(--text)",fontWeight:700,letterSpacing:"-.02em",margin:"28px 0 12px"}}>Not ideal for</div>
               {c.notGoodFor.map((b,i) => (
                 <div key={i} style={{fontSize:13,color:"var(--text2)",padding:"6px 0"}}>{b}</div>
               ))}

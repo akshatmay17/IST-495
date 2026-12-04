@@ -41,7 +41,7 @@ export function Achievements({ go, cards, profile }: { go:(s:S)=>void; cards:Cre
               <div style={{width:48,height:48,borderRadius:"50%",background:b.unlocked?"var(--accentbg)":"var(--surface2)",display:"flex",alignItems:"center",justifyContent:"center",margin:"0 auto 10px",color:b.unlocked?"var(--accent)":"var(--text3)"}}><Icon name={b.icon} size={22}/></div>
               <p style={{color:"var(--text)",fontSize:13,fontWeight:700,marginBottom:4}}>{b.title}</p>
               <p style={{color:"var(--text2)",fontSize:11,lineHeight:1.3}}>{b.desc}</p>
-              {b.unlocked && <p style={{color:"var(--green)",fontSize:11,fontWeight:700,marginTop:6}}>UNLOCKED</p>}
+              {b.unlocked && <p style={{color:"var(--green)",fontSize:11,fontWeight:700,marginTop:6}}>Unlocked</p>}
             </div>
           ))}
         </div>

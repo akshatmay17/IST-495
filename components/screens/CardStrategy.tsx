@@ -119,7 +119,7 @@ export function CardStrategy({ go, cards, applications, onAddApplication, onDele
               <p style={{color:"var(--text2)",fontSize:12,marginTop:8,lineHeight:1.5}}>Chase's 5/24 rule blocks approval if you've opened 5+ personal cards (any issuer) in the trailing 24 months.</p>
             </div>
 
-            <p style={{color:"var(--text3)",fontSize:12,fontWeight:700,textTransform:"uppercase",letterSpacing:.8,marginBottom:10}}>Log a Card Application</p>
+            <p style={{color:"var(--text2)",fontSize:12,fontWeight:700,letterSpacing:"-.01em",marginBottom:10}}>Log a Card Application</p>
             <div className="card-surface" style={{padding:16,marginBottom:18}}>
               <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10,marginBottom:12}}>
                 <div>
@@ -138,7 +138,7 @@ export function CardStrategy({ go, cards, applications, onAddApplication, onDele
 
             {cards.filter(c=>c.openedDate).length>0 && (
               <>
-                <p style={{color:"var(--text3)",fontSize:12,fontWeight:700,textTransform:"uppercase",letterSpacing:.8,marginBottom:10}}>From Your Wallet</p>
+                <p style={{color:"var(--text2)",fontSize:12,fontWeight:700,letterSpacing:"-.01em",marginBottom:10}}>From Your Wallet</p>
                 <div className="card-surface" style={{overflow:"hidden",marginBottom:18}}>
                   {cards.filter(c=>c.openedDate).map((c,i,arr)=>{
                     const d = new Date(c.openedDate!);
@@ -159,7 +159,7 @@ export function CardStrategy({ go, cards, applications, onAddApplication, onDele
 
             {applications.length>0 && (
               <>
-                <p style={{color:"var(--text3)",fontSize:12,fontWeight:700,textTransform:"uppercase",letterSpacing:.8,marginBottom:10}}>Other Applications (closed/not in wallet)</p>
+                <p style={{color:"var(--text2)",fontSize:12,fontWeight:700,letterSpacing:"-.01em",marginBottom:10}}>Other Applications (closed/not in wallet)</p>
                 <div className="card-surface" style={{overflow:"hidden"}}>
                   {[...applications].sort((a,b)=>new Date(b.date).getTime()-new Date(a.date).getTime()).map((c,i,arr)=>{
                     const d = new Date(c.date);

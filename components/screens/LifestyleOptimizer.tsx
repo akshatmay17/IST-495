@@ -295,7 +295,7 @@ export function LifestyleOptimizer({go, cards, profile}:{go:(s:S)=>void; cards:C
               </div>
 
               <div style={{marginBottom:20}}>
-                <label style={{fontSize:13,color:"var(--text2)",fontWeight:600,textTransform:"uppercase",letterSpacing:.6,display:"block",marginBottom:10}}>How often?</label>
+                <label style={{fontSize:13,color:"var(--text2)",fontWeight:600,letterSpacing:"-.01em",display:"block",marginBottom:10}}>How often?</label>
                 <div style={{display:"flex",gap:8}}>
                   {(["daily","weekly","monthly"] as const).map(freq=>(
                     <button key={freq} onClick={()=>{setHabitFreq(freq);setCalculated(false);}} className="press" style={{flex:1,padding:"10px",borderRadius:12,border:`1.5px solid ${habitFreq===freq?"var(--accent)":"var(--border2)"}`,background:habitFreq===freq?"rgba(201,168,76,.1)":"var(--surface2)",color:habitFreq===freq?"var(--accent)":"var(--text2)",fontSize:14,fontWeight:habitFreq===freq?700:500,textTransform:"capitalize",transition:"all .15s"}}>
@@ -316,7 +316,7 @@ export function LifestyleOptimizer({go, cards, profile}:{go:(s:S)=>void; cards:C
                 {/* Hero savings card */}
                 <div style={{background:"linear-gradient(135deg,#0A1E00,#1A3A00,#0A2800)",border:"1px solid rgba(45,200,160,.3)",borderRadius:22,padding:"24px",marginBottom:16,position:"relative",overflow:"hidden"}}>
                   <div style={{position:"absolute",top:-30,right:-30,width:120,height:120,borderRadius:"50%",background:"rgba(45,200,160,.06)"}}/>
-                  <p style={{color:"rgba(45,200,160,.6)",fontSize:12,letterSpacing:1.2,textTransform:"uppercase",fontWeight:600,marginBottom:6}}>
+                  <p style={{color:"rgba(45,200,160,.6)",fontSize:12,letterSpacing:"-.01em",fontWeight:600,marginBottom:6}}>
                     If you stop {savings.coffeeLabel}
                   </p>
                   <h2 style={{fontSize:44,fontWeight:800,color:"#6EE7B7",letterSpacing:"-1.5px",marginBottom:4,lineHeight:1}}>
@@ -335,7 +335,7 @@ export function LifestyleOptimizer({go, cards, profile}:{go:(s:S)=>void; cards:C
                     {label:"5 Years",value:`$${f2(savings.fiveYear)}`,color:"var(--accent)"},
                   ].map(({label,value,color})=>(
                     <div key={label} style={{background:"var(--surface)",border:"1px solid var(--border2)",borderRadius:16,padding:"14px 12px",textAlign:"center"}}>
-                      <p style={{color:"var(--text3)",fontSize:11,marginBottom:6,textTransform:"uppercase",letterSpacing:.6}}>{label}</p>
+                      <p style={{fontWeight:600,color:"var(--text2)",fontSize:13,marginBottom:6,letterSpacing:"-.01em"}}>{label}</p>
                       <p style={{color,fontSize:18,fontWeight:800}}>{value}</p>
                     </div>
                   ))}

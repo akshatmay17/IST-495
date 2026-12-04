@@ -152,7 +152,7 @@ export function Privacy({ go, profile, cards, goals, assets, txns, cardApplicati
             </div>
           </div>
         </div>
-        <p style={{color:"var(--text3)",fontSize:12,fontWeight:700,textTransform:"uppercase",letterSpacing:.8,marginBottom:10}}>Security</p>
+        <p style={{color:"var(--text2)",fontSize:12,fontWeight:700,letterSpacing:"-.01em",marginBottom:10}}>Security</p>
         <div className="card-surface" style={{overflow:"hidden",marginBottom:16}}>
           <div style={{display:"flex",alignItems:"center",gap:12,padding:"14px 16px",borderBottom:"1px solid var(--border)",opacity:0.55}}>
             <span style={{width:26,display:"flex",justifyContent:"center",color:"var(--text3)"}}><Icon name="key" size={16}/></span>
@@ -160,7 +160,7 @@ export function Privacy({ go, profile, cards, goals, assets, txns, cardApplicati
               <p style={{color:"var(--text)",fontSize:14,fontWeight:600}}>Biometric Login</p>
               <p style={{color:"var(--text2)",fontSize:12}}>Face ID or fingerprint sign-in</p>
             </div>
-            <span className="pill pill-gray" style={{fontSize:10,fontWeight:700}}>COMING SOON</span>
+            <span className="pill pill-gray" style={{fontSize:10,fontWeight:700}}>Coming soon</span>
           </div>
           <div style={{display:"flex",alignItems:"center",gap:12,padding:"14px 16px",borderBottom:"1px solid var(--border)",opacity:0.55}}>
             <span style={{width:26,display:"flex",justifyContent:"center",color:"var(--text3)"}}><Icon name="shield" size={16}/></span>
@@ -168,7 +168,7 @@ export function Privacy({ go, profile, cards, goals, assets, txns, cardApplicati
               <p style={{color:"var(--text)",fontSize:14,fontWeight:600}}>Two-Factor Authentication</p>
               <p style={{color:"var(--text2)",fontSize:12}}>Require a code from your phone at sign-in</p>
             </div>
-            <span className="pill pill-gray" style={{fontSize:10,fontWeight:700}}>COMING SOON</span>
+            <span className="pill pill-gray" style={{fontSize:10,fontWeight:700}}>Coming soon</span>
           </div>
           <div style={{display:"flex",alignItems:"center",gap:12,padding:"14px 16px",borderBottom:"1px solid var(--border)"}}>
             <span style={{width:26,display:"flex",justifyContent:"center",color:"var(--text2)"}}><Icon name="clock" size={16}/></span>
@@ -206,7 +206,7 @@ export function Privacy({ go, profile, cards, goals, assets, txns, cardApplicati
             </div>
           )}
         </div>
-        <p style={{color:"var(--text3)",fontSize:12,fontWeight:700,textTransform:"uppercase",letterSpacing:.8,marginBottom:6}}>Data & Privacy</p>
+        <p style={{color:"var(--text2)",fontSize:12,fontWeight:700,letterSpacing:"-.01em",marginBottom:6}}>Data & Privacy</p>
         <p style={{color:"var(--text3)",fontSize:11,marginBottom:10,lineHeight:1.5}}>No usage analytics are collected yet -- these preferences will take effect once that's built, so your choice is saved and ready.</p>
         <div className="card-surface" style={{overflow:"hidden",marginBottom:16}}>
           {([[dataSharing,setDataSharing,"download","Share Anonymous Data","Help improve WiseCard with anonymized usage data"],[analytics,setAnalytics,"analytics","Usage Analytics","Allow analytics to improve your experience"]] as [boolean,any,string,string,string][]).map(([val,setVal,icon,label,desc],i)=>(

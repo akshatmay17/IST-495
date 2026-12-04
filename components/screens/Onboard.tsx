@@ -54,7 +54,7 @@ export function Onboard({ done }: { done:(p:UserProfile)=>void }) {
           <div style={{width:64,height:64,borderRadius:16,background:"var(--accent)",display:"flex",alignItems:"center",justifyContent:"center",marginBottom:24,boxShadow:"0 4px 16px rgba(37,99,235,.25)"}}>
             <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
           </div>
-          <div style={{fontSize:12,letterSpacing:2.5,marginBottom:10,fontWeight:600,color:"var(--accent)",textTransform:"uppercase"}}>WiseCard</div>
+          <div style={{fontSize:12,letterSpacing:"-.01em",marginBottom:10,fontWeight:600,color:"var(--accent)"}}>WiseCard</div>
           <h1 style={{fontSize:34,lineHeight:1.15,marginBottom:14,fontWeight:700,color:"var(--text)",letterSpacing:"-.5px"}}>Your cards,<br/>working harder.</h1>
           <p style={{color:"var(--text2)",fontSize:15,lineHeight:1.7,marginBottom:40,maxWidth:300}}>AI-powered credit card optimization. Maximize rewards, track spending, make smarter decisions.</p>
           <GoldBtn label="Get Started" onClick={()=>setStep(1)}/>
@@ -92,7 +92,7 @@ export function Onboard({ done }: { done:(p:UserProfile)=>void }) {
             <option value="">Select score range</option>
             {SCORES.map(o=><option key={o} value={o}>{o}</option>)}
           </select>
-          <label style={{fontSize:13,color:"var(--text2)",fontWeight:600,textTransform:"uppercase",letterSpacing:.6,display:"block",marginBottom:10}}>Lifestyle (select all that apply)</label>
+          <label style={{fontSize:13,color:"var(--text2)",fontWeight:600,letterSpacing:"-.01em",display:"block",marginBottom:10}}>Lifestyle (select all that apply)</label>
           <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8,marginBottom:32}}>
             {LIFESTYLES.map(l => {
               const on = (p.lifestyles||[]).includes(l);

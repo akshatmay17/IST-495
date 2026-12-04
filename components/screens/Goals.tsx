@@ -104,7 +104,7 @@ export function Goals({ goals, onAdd, onUpdateProgress, onDelete, profile }: { g
     <div className="screen desktop-content screen-enter">
       <div className="px" style={{paddingTop:8}}>
         <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",marginBottom:20}}>
-          <h1 style={{fontSize:24,fontWeight:500,color:"var(--text)",letterSpacing:"-.3px",margin:0}}>Goals</h1>
+          <h1 style={{fontSize:34,fontWeight:700,color:"var(--text)",letterSpacing:"-.022em",lineHeight:1.12,margin:0}}>Goals</h1>
           <button onClick={()=>setAdd(true)} className="press spring-hover" style={{padding:"8px 16px",borderRadius:8,border:"1px solid var(--border2)",background:"transparent",color:"var(--text)",fontSize:12,fontWeight:500,cursor:"pointer"}}>+ New goal</button>
         </div>
 
@@ -224,7 +224,7 @@ export function Goals({ goals, onAdd, onUpdateProgress, onDelete, profile }: { g
         {/* Job opportunities section */}
         {goals.length > 0 && activeGoal && jobStatus && (
           <div>
-            <div style={{fontSize:11,color:"var(--text3)",fontWeight:500,letterSpacing:".8px",textTransform:"uppercase",margin:"20px 0 10px"}}>Opportunities to reach your goal</div>
+            <div style={{fontSize:13,color:"var(--text2)",fontWeight:600,letterSpacing:"-.01em",margin:"20px 0 10px"}}>Opportunities to reach your goal</div>
 
             {/* Filters */}
             <div style={{display:"flex",gap:6,marginBottom:14,overflowX:"auto",paddingBottom:2}} className="no-scrollbar">

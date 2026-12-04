@@ -2,6 +2,25 @@
 
 Notable changes to WiseCard, newest first.
 
+## 1.2.0 — December 2026
+
+Design: an Apple-style redesign of the whole app
+- New design system: Apple system type (SF Pro, with Inter as fallback),
+  neutral grays with one blue accent, white tiles on a soft gray ground,
+  iOS switches and segmented controls, pill buttons, calm motion, true-black
+  dark mode, and support for reduced motion
+- Removed the purple gradients, glow effects, grain overlay, shimmer sweeps
+  and emoji used as icons
+- Landing page rebuilt as a product page with real screenshots of the app;
+  removed invented testimonials and user counts
+- Credit: large score, the same score bands everywhere, factor list in points,
+  sentence-case labels, and a computed "next milestone"
+- Insights: Apple Card-style spending-by-category bar
+- Cards show each card's own design (the Amex Gold card is gold)
+- Removed "Pay now" and "Autopay" buttons that did nothing
+- Honest copy: no invented score changes or "expiring" claims; dates
+  formatted as "Dec 18"
+
 ## 1.1.0 — December 2026
 
 Security

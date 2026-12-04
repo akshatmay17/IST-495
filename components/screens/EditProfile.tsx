@@ -18,7 +18,7 @@ export function EditProfile({ go, profile, onSave }: { go:(s:S)=>void; profile:U
       <PageHead title="Edit Profile" back={()=>go("settings")}/>
       <div className="px">
         <div className="card-surface" style={{padding:"20px",marginBottom:16}}>
-          <p style={{color:"var(--text3)",fontSize:12,fontWeight:700,textTransform:"uppercase",letterSpacing:.8,marginBottom:14}}>Personal Info</p>
+          <p style={{color:"var(--text2)",fontSize:12,fontWeight:700,letterSpacing:"-.01em",marginBottom:14}}>Personal Info</p>
           <div style={{display:"flex",flexDirection:"column",gap:14}}>
             <div>
               <label style={{fontSize:13,color:"var(--text2)",fontWeight:500,display:"block",marginBottom:6}}>Full Name</label>
@@ -41,7 +41,7 @@ export function EditProfile({ go, profile, onSave }: { go:(s:S)=>void; profile:U
           </div>
         </div>
         <div className="card-surface" style={{padding:"20px",marginBottom:20}}>
-          <p style={{color:"var(--text3)",fontSize:12,fontWeight:700,textTransform:"uppercase",letterSpacing:.8,marginBottom:14}}>Monthly Spending</p>
+          <p style={{color:"var(--text2)",fontSize:12,fontWeight:700,letterSpacing:"-.01em",marginBottom:14}}>Monthly Spending</p>
           <div style={{display:"flex",flexDirection:"column",gap:12}}>
             {([["dining","Dining"],["groceries","Groceries"],["travel","Travel"],["gas","Gas"],["shopping","Shopping"],["other","Other"]] as [keyof typeof p.spending,string][]).map(([k,label])=>(
               <div key={k}>
@@ -53,7 +53,7 @@ export function EditProfile({ go, profile, onSave }: { go:(s:S)=>void; profile:U
         </div>
 
         <div className="card-surface" style={{padding:"20px",marginBottom:20}}>
-          <p style={{color:"var(--text3)",fontSize:12,fontWeight:700,textTransform:"uppercase",letterSpacing:.8,marginBottom:6}}>Budget Caps</p>
+          <p style={{color:"var(--text2)",fontSize:12,fontWeight:700,letterSpacing:"-.01em",marginBottom:6}}>Budget Caps</p>
           <p style={{color:"var(--text2)",fontSize:13,marginBottom:14,lineHeight:1.5}}>Set a monthly limit per category. We'll warn you in Analytics when you're close to going over.</p>
           <div style={{display:"flex",flexDirection:"column",gap:12}}>
             {([["dining","Dining"],["groceries","Groceries"],["travel","Travel"],["gas","Gas"],["shopping","Shopping"],["other","Other"]] as [keyof typeof p.spending,string][]).map(([k,label])=>(

@@ -71,7 +71,7 @@ export function DebtPlanner({ go, cards }: { go:(s:S)=>void; cards:CreditCard[] 
               <p style={{color:"var(--text2)",fontSize:13,marginTop:4}}>${f(totalMin)}/mo minimum payments</p>
             </div>
 
-            <p style={{color:"var(--text3)",fontSize:12,fontWeight:700,textTransform:"uppercase",letterSpacing:.8,marginBottom:10}}>Strategy</p>
+            <p style={{color:"var(--text2)",fontSize:12,fontWeight:700,letterSpacing:"-.01em",marginBottom:10}}>Strategy</p>
             <div style={{display:"flex",gap:8,marginBottom:16}}>
               {(["avalanche","snowball"] as const).map(m=>(
                 <button key={m} onClick={()=>setMethod(m)} className="press" style={{flex:1,padding:"12px",borderRadius:12,border:`1.5px solid ${method===m?"var(--accent)":"var(--border)"}`,background:method===m?"var(--accentbg)":"var(--surface)",textAlign:"left"}}>
@@ -101,7 +101,7 @@ export function DebtPlanner({ go, cards }: { go:(s:S)=>void; cards:CreditCard[] 
               </div>
             )}
 
-            <p style={{color:"var(--text3)",fontSize:12,fontWeight:700,textTransform:"uppercase",letterSpacing:.8,marginBottom:10}}>Attack Order ({method==="avalanche"?"highest APR":"smallest balance"} first)</p>
+            <p style={{color:"var(--text2)",fontSize:12,fontWeight:700,letterSpacing:"-.01em",marginBottom:10}}>Attack Order ({method==="avalanche"?"highest APR":"smallest balance"} first)</p>
             <div className="card-surface" style={{overflow:"hidden"}}>
               {order.map((c,i,arr)=>(
                 <div key={c.id} style={{display:"flex",alignItems:"center",gap:12,padding:"14px 16px",borderBottom:i<arr.length-1?"1px solid var(--border)":"none"}}>

@@ -13,12 +13,12 @@ import type { CreditCard, S, Txn, UserProfile } from "@/lib/types";
    ============================================================ */
 export function Analytics({ go, cards, profile, txns, onAddTxn, onDeleteTxn }: { go:(s:S)=>void; cards:CreditCard[]; profile:UserProfile; txns:Txn[]; onAddTxn:(cat:string,amount:number,desc:string,card:string,date:string)=>void; onDeleteTxn:(id:string)=>void }) {
   const CATS = [
-    {label:"Dining",key:"dining",color:"#5B8DB8",icon:"dining"},
-    {label:"Groceries",key:"groceries",color:"#5B9A6F",icon:"groceries"},
-    {label:"Travel",key:"travel",color:"#C4875C",icon:"travel"},
-    {label:"Gas",key:"gas",color:"#C4875C",icon:"gas"},
-    {label:"Shopping",key:"shopping",color:"#8B7EB8",icon:"shopping"},
-    {label:"Other",key:"other",color:"#94A3B8",icon:"other"},
+    {label:"Dining",key:"dining",color:"#FF9500",icon:"dining"},
+    {label:"Groceries",key:"groceries",color:"#34C759",icon:"groceries"},
+    {label:"Travel",key:"travel",color:"#0A84FF",icon:"travel"},
+    {label:"Gas",key:"gas",color:"#5AC8FA",icon:"gas"},
+    {label:"Shopping",key:"shopping",color:"#FF2D55",icon:"shopping"},
+    {label:"Other",key:"other",color:"#8E8E93",icon:"other"},
   ];
   const [showAdd, setShowAdd] = useState(false);
   const [amt, setAmt] = useState(""); const [desc, setDesc] = useState(""); const [cat, setCat] = useState("dining"); const [card, setCard] = useState(cards[0]?.name||"");
@@ -80,8 +80,6 @@ export function Analytics({ go, cards, profile, txns, onAddTxn, onDeleteTxn }: {
   const areaPath = linePath + ` L${chartW},${chartH} L0,${chartH} Z`;
 
   // Bubble sizes — proportional to spending
-  const maxCatVal = Math.max(...merged.map(m=>m.val), 1);
-  const bubbleSize = (val:number) => Math.max(48, Math.round(90 * (val / maxCatVal)));
 
   const filteredTxns = (activeCat ? txns.filter(t=>t.cat===activeCat) : txns).slice().sort((a,b)=>(a.date||"")<(b.date||"")?-1:1);
 
@@ -100,8 +98,8 @@ export function Analytics({ go, cards, profile, txns, onAddTxn, onDeleteTxn }: {
       <div className="px" style={{paddingTop:8}}>
         {/* Header */}
         <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",marginBottom:20}}>
-          <h1 style={{fontSize:24,fontWeight:500,color:"var(--text)",letterSpacing:"-.3px",margin:0}}>Insights</h1>
-          <button onClick={()=>setShowAdd(true)} className="press spring-hover" style={{padding:"8px 16px",borderRadius:8,border:"1px solid var(--border2)",background:"transparent",color:"var(--text)",fontSize:12,fontWeight:500,cursor:"pointer"}}>+ Log</button>
+          <h1 style={{fontSize:34,fontWeight:700,color:"var(--text)",letterSpacing:"-.022em",lineHeight:1.12,margin:0}}>Insights</h1>
+          <button onClick={()=>setShowAdd(true)} className="btn-gold" style={{padding:"8px 16px",fontSize:14}}>Log purchase</button>
         </div>
 
         {/* Hero number */}
@@ -124,14 +122,15 @@ export function Analytics({ go, cards, profile, txns, onAddTxn, onDeleteTxn }: {
         </div>
 
         {/* Period pills */}
-        <div className="au d1" style={{display:"inline-flex",borderRadius:8,padding:3,border:"1px solid var(--border)",marginBottom:16,gap:2}}>
+        <div className="au d1" role="tablist" style={{display:"inline-flex",borderRadius:9,padding:2,background:"rgba(118,118,128,.12)",margin:"10px 0 16px",gap:2}}>
           {(["1M","3M","6M","1Y"] as const).map(p => (
-            <button key={p} onClick={()=>setPeriod(p)} className="press" style={{
-              padding:"6px 16px",borderRadius:6,border:"none",cursor:"pointer",fontSize:12,
-              fontWeight:period===p?500:400,
-              background:period===p?"var(--text)":"transparent",
-              color:period===p?"var(--surface)":"var(--text2)",
-              transition:"all .2s cubic-bezier(.22,1,.36,1)",
+            <button key={p} role="tab" aria-selected={period===p} onClick={()=>setPeriod(p)} style={{
+              padding:"6px 18px",borderRadius:7,border:"none",cursor:"pointer",fontSize:13,
+              fontWeight:period===p?600:500,
+              background:period===p?"var(--surface)":"transparent",
+              color:"var(--text)",
+              boxShadow:period===p?"0 3px 8px rgba(0,0,0,.12), 0 3px 1px rgba(0,0,0,.04)":"none",
+              transition:"background .25s var(--ease), box-shadow .25s var(--ease)",
             }}>{p}</button>
           ))}
         </div>
@@ -155,65 +154,67 @@ export function Analytics({ go, cards, profile, txns, onAddTxn, onDeleteTxn }: {
           
           {/* Dot on hover */}
           {hoverDay !== null && points[hoverDay] && (
-            <div style={{position:"absolute",left:points[hoverDay].x-4,top:points[hoverDay].y-4,width:8,height:8,borderRadius:"50%",background:"#5B8DB8",border:"2px solid var(--surface)",pointerEvents:"none",zIndex:2,transition:"left .05s, top .05s"}}/>
+            <div style={{position:"absolute",left:points[hoverDay].x-4,top:points[hoverDay].y-4,width:8,height:8,borderRadius:"50%",background:"var(--accent)",border:"2px solid var(--surface)",pointerEvents:"none",zIndex:2,transition:"left .05s, top .05s"}}/>
           )}
           
           <svg viewBox={`0 0 ${chartW} ${chartH}`} preserveAspectRatio="none" style={{width:"100%",height:"100%"}}>
             <defs>
               <linearGradient id="aGrad" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#5B8DB8" stopOpacity=".18"/>
-                <stop offset="100%" stopColor="#5B8DB8" stopOpacity=".01"/>
+                <stop offset="0%" stopColor="var(--accent)" stopOpacity=".18"/>
+                <stop offset="100%" stopColor="var(--accent)" stopOpacity=".01"/>
               </linearGradient>
             </defs>
             <path d={areaPath} fill="url(#aGrad)" style={{animation:"fadeUp .8s ease both"}}/>
-            <path d={linePath} fill="none" stroke="#5B8DB8" strokeWidth="2" strokeLinecap="round"/>
-            <circle cx={points[points.length-1]?.x} cy={points[points.length-1]?.y} r="3.5" fill="#5B8DB8"/>
+            <path d={linePath} fill="none" stroke="var(--accent)" strokeWidth="2" strokeLinecap="round"/>
+            <circle cx={points[points.length-1]?.x} cy={points[points.length-1]?.y} r="3.5" fill="var(--accent)"/>
           </svg>
         </div>
         <div style={{display:"flex",justifyContent:"space-between",fontSize:10,color:"var(--text3)",padding:"4px 0",marginBottom:4}}>
           {axisLabels.map((l, i) => <span key={i}>{l}</span>)}
         </div>
 
-        {/* Category bubbles */}
-        <div style={{fontSize:11,color:"var(--text3)",fontWeight:500,letterSpacing:".8px",textTransform:"uppercase",margin:"20px 0 10px"}}>Where your money goes</div>
-        <div style={{display:"flex",flexWrap:"wrap",gap:8,justifyContent:"center",padding:"8px 0 16px"}}>
-          {merged.filter(m=>m.val>0).map((m,i) => {
-            const sz = bubbleSize(m.val);
-            const isActive = activeCat === m.key;
-            const isDimmed = activeCat && !isActive;
-            return (
-              <div key={m.key} onClick={()=>setActiveCat(isActive?null:m.key)} className="press"
-                style={{
-                  width:sz,height:sz,borderRadius:"50%",display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",
-                  background:`${m.color}${isActive?"22":"12"}`,
-                  cursor:"pointer",transition:"all .35s cubic-bezier(.22,1,.36,1)",
-                  transform:isActive?"scale(1.12)":isDimmed?"scale(.85)":"scale(1)",
-                  opacity:isDimmed?0.3:1,
-                  animation:`popIn .4s cubic-bezier(.34,1.56,.64,1) ${i*0.08}s both`,
-                }}>
-                <div style={{fontSize:sz>60?13:11,fontWeight:500,color:m.color,letterSpacing:"-.3px"}}>{money(m.val)}</div>
-                <div style={{fontSize:sz>60?10:8,fontWeight:500,color:m.color,opacity:.7}}>{m.label}</div>
-              </div>
-            );
-          })}
-        </div>
+        {/* Spending by category -- one segmented bar, like Apple Card */}
+        {merged.length > 0 && (
+          <div className="card-surface au d2" style={{padding:"20px 22px",margin:"24px 0 16px"}}>
+            <h2 style={{fontSize:20,fontWeight:700,color:"var(--text)",marginBottom:14}}>Spending by category</h2>
+            <div style={{display:"flex",height:10,borderRadius:5,overflow:"hidden",gap:2,marginBottom:14}} aria-hidden="true">
+              {merged.map(m => (
+                <div key={m.key} style={{flex:m.val,background:m.color,opacity:activeCat && activeCat!==m.key ? .25 : 1,transition:"opacity .3s var(--ease)"}}/>
+              ))}
+            </div>
+            {merged.map((m,i) => {
+              const isActive = activeCat === m.key;
+              return (
+                <button key={m.key} onClick={()=>setActiveCat(isActive?null:m.key)} aria-pressed={isActive}
+                  style={{display:"flex",alignItems:"center",gap:12,width:"100%",padding:"10px 0",background:"none",border:"none",
+                    borderTop:i>0?"1px solid var(--border)":"none",cursor:"pointer",textAlign:"left",color:"var(--text)",
+                    opacity:activeCat && !isActive ? .45 : 1,transition:"opacity .25s var(--ease)"}}>
+                  <span style={{width:10,height:10,borderRadius:"50%",background:m.color,flexShrink:0}}/>
+                  <span style={{flex:1,fontSize:15,fontWeight:isActive?600:400}}>{m.label}</span>
+                  <span style={{fontSize:13,color:"var(--text2)",width:44,textAlign:"right"}}>{displayTotal>0?Math.round(m.val/displayTotal*100):0}%</span>
+                  <span style={{fontSize:15,fontWeight:500,width:90,textAlign:"right"}}>{money(m.val)}</span>
+                </button>
+              );
+            })}
+          </div>
+        )}
 
         {/* Key metrics */}
-        <div className="au d3" style={{display:"flex",padding:"16px 0",borderTop:"1px solid var(--border)",borderBottom:"1px solid var(--border)",marginBottom:4}}>
+        <div className="card-surface au d3" style={{display:"flex",padding:"18px 0",marginBottom:8}}>
           {[
-            {label:"Utilization",value:`${util}%`,color:util<30?"var(--green)":util<50?"var(--amber)":"var(--red)"},
-            {label:"Points earned",value:totalPts.toLocaleString(),color:"#5B8DB8"},
-            {label:"Rewards value",value:`$${Math.round(totalPts*0.01)}`,color:"#5B9A6F"},
+            {label:"Utilization",value:`${util}%`,color:util<30?"var(--text)":util<50?"var(--amber)":"var(--red)"},
+            {label:"Points earned",value:totalPts.toLocaleString(),color:"var(--text)"},
+            {label:"Est. rewards value",value:`$${Math.round(totalPts*0.01).toLocaleString()}`,color:"var(--text)"},
           ].map((m,i) => (
             <div key={i} style={{flex:1,textAlign:"center",borderRight:i<2?"1px solid var(--border)":"none"}}>
-              <div style={{fontSize:18,fontWeight:500,color:m.color,letterSpacing:"-.3px"}}>{m.value}</div>
-              <div style={{fontSize:10,color:"var(--text2)",marginTop:3}}>{m.label}</div>
+              <div style={{fontSize:22,fontWeight:600,color:m.color,letterSpacing:"-.02em"}}>{m.value}</div>
+              <div style={{fontSize:13,color:"var(--text2)",marginTop:2}}>{m.label}</div>
             </div>
           ))}
         </div>
 
         {/* Transaction feed */}
-        <div style={{fontSize:11,color:"var(--text3)",fontWeight:500,letterSpacing:".8px",textTransform:"uppercase",margin:"20px 0 10px"}}>
+        <div style={{fontSize:20,color:"var(--text)",fontWeight:700,letterSpacing:"-.02em",margin:"28px 0 12px"}}>
           {activeCat ? `${CATS.find(c=>c.key===activeCat)?.label||""} transactions` : "Recent activity"}
           {activeCat && <button onClick={()=>setActiveCat(null)} style={{fontSize:11,color:"var(--text2)",background:"none",border:"none",cursor:"pointer",marginLeft:8}}>Clear</button>}
         </div>
@@ -248,14 +249,14 @@ export function Analytics({ go, cards, profile, txns, onAddTxn, onDeleteTxn }: {
           <div style={{textAlign:"center",padding:"32px 0"}}>
             <div style={{fontSize:14,fontWeight:500,color:"var(--text)",marginBottom:4}}>No transactions yet</div>
             <div style={{fontSize:12,color:"var(--text2)",marginBottom:12}}>Log your spending for better insights and predictions.</div>
-            <button onClick={()=>setShowAdd(true)} className="press spring-hover" style={{padding:"9px 18px",borderRadius:8,border:"none",background:"var(--text)",color:"var(--surface)",fontSize:12,fontWeight:500,cursor:"pointer"}}>Log first transaction</button>
+            <button onClick={()=>setShowAdd(true)} className="btn-gold" style={{padding:"10px 20px",fontSize:15}}>Log your first purchase</button>
           </div>
         )}
 
         {/* Spending predictor */}
         {txns.length >= 3 && (
           <div style={{margin:"20px 0"}}>
-            <div style={{fontSize:11,color:"var(--text3)",fontWeight:500,letterSpacing:".8px",textTransform:"uppercase",marginBottom:10}}>Predicted next month</div>
+            <div style={{fontSize:20,color:"var(--text)",fontWeight:700,letterSpacing:"-.02em",marginBottom:12}}>Predicted next month</div>
             <div style={{padding:"14px 16px",background:"var(--surface2)",borderRadius:10,border:"1px solid var(--border)"}}>
               {(() => {
                 const catTotals: Record<string,number[]> = {};

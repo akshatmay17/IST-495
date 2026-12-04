@@ -56,7 +56,7 @@ export function NetWorth({ go, cards, assets, onAddAsset, onDeleteAsset }: { go:
           </div>
         </div>
 
-        <p style={{color:"var(--text3)",fontSize:12,fontWeight:700,textTransform:"uppercase",letterSpacing:.8,marginBottom:10}}>Your Assets</p>
+        <p style={{color:"var(--text2)",fontSize:12,fontWeight:700,letterSpacing:"-.01em",marginBottom:10}}>Your Assets</p>
         {assets.length===0 ? (
           <div className="card-surface"><EmptyState icon="wallet" title="No assets added" sub="Add savings, investments, or other assets to see your full net worth." action="+ Add Asset" onAction={()=>setShowAdd(true)}/></div>
         ) : (
@@ -73,7 +73,7 @@ export function NetWorth({ go, cards, assets, onAddAsset, onDeleteAsset }: { go:
           </div>
         )}
 
-        <p style={{color:"var(--text3)",fontSize:12,fontWeight:700,textTransform:"uppercase",letterSpacing:.8,marginBottom:10}}>Card Debt Breakdown</p>
+        <p style={{color:"var(--text2)",fontSize:12,fontWeight:700,letterSpacing:"-.01em",marginBottom:10}}>Card Debt Breakdown</p>
         <div className="card-surface" style={{overflow:"hidden"}}>
           {cards.length===0 ? <p style={{padding:16,color:"var(--text2)",fontSize:14,textAlign:"center"}}>No cards added yet</p> : cards.map((c,i,arr)=>(
             <div key={c.id} style={{display:"flex",justifyContent:"space-between",padding:"13px 16px",borderBottom:i<arr.length-1?"1px solid var(--border)":"none"}}>

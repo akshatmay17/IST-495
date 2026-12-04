@@ -62,10 +62,10 @@ export function Home({ profile, cards, go, dataLoaded, onUpdateCard }: { profile
       <div className="px" style={{paddingTop:8}}>
         {/* Greeting — refined */}
         <div className="au" style={{marginBottom:28}}>
-          <h1 style={{fontSize:24,fontWeight:400,color:"var(--text)",letterSpacing:"-.3px",lineHeight:1.3,margin:0}}>
-            {greeting}, <span style={{fontWeight:600}}>{profile.name||"there"}</span>
+          <h1 style={{fontSize:34,fontWeight:700,color:"var(--text)",letterSpacing:"-.022em",lineHeight:1.12,margin:0}}>
+            {greeting}, {(profile.name||"there").split(" ")[0]}
           </h1>
-          <p style={{fontSize:13,color:"var(--text2)",marginTop:4,fontWeight:400}}>
+          <p style={{fontSize:17,color:"var(--text2)",marginTop:6,fontWeight:400}}>
             {util < 30 ? "Your finances look healthy." : util < 50 ? "A few things need attention." : "Some metrics need your focus."}
           </p>
         </div>
@@ -73,18 +73,18 @@ export function Home({ profile, cards, go, dataLoaded, onUpdateCard }: { profile
         {/* Hero — asymmetric: score left, util+rewards right */}
         <div className="au d1" style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:12,marginBottom:24}}>
           <div onClick={()=>go("credit-optimizer")} className="card-surface hover-lift press" style={{padding:"22px 20px",cursor:"pointer"}}>
-            <div style={{fontSize:11,color:"var(--text2)",fontWeight:500,letterSpacing:".3px",marginBottom:10}}>Credit score</div>
-            <div className="animate-number" style={{fontSize:36,fontWeight:600,color:"var(--accent)",letterSpacing:"-1.5px",lineHeight:1}}>{score}</div>
-            <div style={{fontSize:12,color:"var(--text2)",marginTop:6,fontWeight:500}}>{profile.creditScore?.match(/\(([^)]+)\)/)?.[1] || "From your profile"}</div>
+            <div style={{fontSize:15,color:"var(--text2)",marginBottom:12}}>Credit score</div>
+            <div className="animate-number" style={{fontFamily:"var(--display)",fontSize:48,fontWeight:700,color:"var(--text)",letterSpacing:"-.035em",lineHeight:1}}>{score}</div>
+            <div style={{fontSize:15,color:"var(--green)",marginTop:8,fontWeight:500}}>{profile.creditScore?.match(/\(([^)]+)\)/)?.[1] || "From your profile"}</div>
           </div>
           <div style={{display:"flex",flexDirection:"column",gap:12}}>
             <div onClick={()=>go("credit-optimizer")} className="card-surface hover-lift press" style={{padding:"14px 18px",cursor:"pointer",flex:1,display:"flex",flexDirection:"column",justifyContent:"center"}}>
-              <div className="animate-number" style={{fontSize:20,fontWeight:600,color:utilColor,letterSpacing:"-.5px",lineHeight:1}}>{util}%</div>
-              <div style={{fontSize:11,color:"var(--text2)",marginTop:3}}>Utilization · {util<30?"Healthy":util<50?"Monitor":"High"}</div>
+              <div className="animate-number" style={{fontSize:28,fontWeight:600,color:util<30?"var(--text)":utilColor,letterSpacing:"-.025em",lineHeight:1}}>{util}%</div>
+              <div style={{fontSize:13,color:"var(--text2)",marginTop:5}}>Utilization · {util<30?"Healthy":util<50?"Monitor":"High"}</div>
             </div>
             <div onClick={()=>go("perks")} className="card-surface hover-lift press" style={{padding:"14px 18px",cursor:"pointer",flex:1,display:"flex",flexDirection:"column",justifyContent:"center"}}>
-              <div className="animate-number" style={{fontSize:20,fontWeight:600,color:"var(--text)",letterSpacing:"-.5px",lineHeight:1}}>${Math.round(totalPts*0.01)}</div>
-              <div style={{fontSize:11,color:"var(--text2)",marginTop:3}}>Rewards · {cards.length} cards</div>
+              <div className="animate-number" style={{fontSize:28,fontWeight:600,color:"var(--text)",letterSpacing:"-.025em",lineHeight:1}}>${Math.round(totalPts*0.01).toLocaleString()}</div>
+              <div style={{fontSize:13,color:"var(--text2)",marginTop:5}}>Est. rewards value · {cards.length} cards</div>
             </div>
           </div>
         </div>
@@ -92,24 +92,23 @@ export function Home({ profile, cards, go, dataLoaded, onUpdateCard }: { profile
         {/* Today — contextual action */}
         {util > 10 && (
           <div className="au d2" style={{marginBottom:24}}>
-            <div style={{fontSize:11,color:"var(--text3)",fontWeight:500,letterSpacing:".8px",textTransform:"uppercase",marginBottom:10}}>Today</div>
+            <div style={{fontSize:20,color:"var(--text)",fontWeight:700,letterSpacing:"-.02em",marginBottom:12}}>Today</div>
             <div className="card-surface" style={{padding:"16px 18px",display:"flex",alignItems:"center",gap:14}}>
               <div style={{width:6,height:6,borderRadius:"50%",background:"var(--accent)",flexShrink:0}}/>
               <div style={{flex:1}}>
-                <div style={{fontSize:13,fontWeight:500,color:"var(--text)"}}>Statement closing soon</div>
-                <div style={{fontSize:12,color:"var(--text2)",marginTop:2}}>
-                  Pay ${Math.round(totalBal*0.5)} to drop to {Math.round(util*0.5)}%.
-                  <span style={{color:"var(--green)",fontWeight:500}}> +8–12 pts</span>
+                <div style={{fontSize:15,fontWeight:600,color:"var(--text)"}}>Lower your utilization</div>
+                <div style={{fontSize:14,color:"var(--text2)",marginTop:2}}>
+                  Paying ${Math.round(totalBal*0.5).toLocaleString()} brings it from {util}% to {Math.round(util*0.5)}%. Lower utilization is the biggest single lift to your score.
                 </div>
               </div>
-              <button onClick={()=>go("credit-optimizer")} className="press spring-hover" style={{padding:"7px 14px",borderRadius:8,border:"1px solid var(--border2)",background:"transparent",color:"var(--text)",fontSize:12,fontWeight:500,cursor:"pointer"}}>Review</button>
+              <button onClick={()=>go("credit-optimizer")} className="press" style={{padding:"6px 4px",border:"none",background:"none",color:"var(--accent)",fontSize:15,cursor:"pointer",flexShrink:0}}>See impact</button>
             </div>
           </div>
         )}
 
         {/* Smart picks */}
         <div className="au d3" style={{marginBottom:28}}>
-          <div style={{fontSize:11,color:"var(--text3)",fontWeight:500,letterSpacing:".8px",textTransform:"uppercase",marginBottom:10}}>Smart picks</div>
+          <div style={{fontSize:20,color:"var(--text)",fontWeight:700,letterSpacing:"-.02em",marginBottom:12}}>Smart picks</div>
           <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10}}>
             {(() => {
               // Generate smart picks from user's actual cards
@@ -132,7 +131,7 @@ export function Home({ profile, cards, go, dataLoaded, onUpdateCard }: { profile
         {/* ═══ WALLET CAROUSEL ═══ */}
         {cards.length > 0 && (<>
           <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:12}}>
-            <div style={{fontSize:11,color:"var(--text3)",fontWeight:500,letterSpacing:".8px",textTransform:"uppercase"}}>Your wallet</div>
+            <div style={{fontSize:20,color:"var(--text)",fontWeight:700,letterSpacing:"-.02em"}}>Your wallet</div>
             <button onClick={()=>go("cards")} style={{fontSize:12,color:"var(--text2)",background:"none",border:"none",cursor:"pointer",fontWeight:500}}>Manage</button>
           </div>
 
@@ -142,7 +141,7 @@ export function Home({ profile, cards, go, dataLoaded, onUpdateCard }: { profile
             <div ref={trackRef} style={{display:"flex",transition:dragging?"none":"transform .45s cubic-bezier(.22,1,.36,1)",
               transform:`translateX(${-activeCard * 100 + (dragX / 6)}%)`,userSelect:"none"}}>
               {cards.map((c,i) => {
-                const design = getDesign(c.issuer);
+                const design = { ...getDesign(c.issuer), bg: c.gradient || getDesign(c.issuer).bg };
                 const isActive = i === activeCard;
                 return (
                   <div key={c.id} style={{minWidth:"100%",display:"flex",justifyContent:"center",padding:"8px 20px",boxSizing:"border-box"}}>
@@ -159,7 +158,7 @@ export function Home({ profile, cards, go, dataLoaded, onUpdateCard }: { profile
                       <div style={{position:"absolute",inset:0,background:"linear-gradient(135deg,rgba(255,255,255,.08) 0%,transparent 50%)",pointerEvents:"none"}}/>
                       <div style={{position:"relative",zIndex:1}}>
                         <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start"}}>
-                          <div style={{fontSize:11,letterSpacing:"1.5px",textTransform:"uppercase",color:"rgba(255,255,255,.5)",fontWeight:500}}>{c.issuer}</div>
+                          <div style={{fontSize:13,letterSpacing:"-.01em",color:"rgba(255,255,255,.5)",fontWeight:600}}>{c.issuer}</div>
                           <div style={{fontSize:10,letterSpacing:"1px",color:"rgba(255,255,255,.4)",fontWeight:500}}>{design.network}</div>
                         </div>
                         <div style={{width:32,height:24,borderRadius:4,background:"linear-gradient(135deg,#d4a847,#b8922e)",margin:"12px 0",opacity:.85}}/>
@@ -167,7 +166,7 @@ export function Home({ profile, cards, go, dataLoaded, onUpdateCard }: { profile
                       </div>
                       <div style={{position:"relative",zIndex:1,display:"flex",justifyContent:"space-between",alignItems:"flex-end"}}>
                         <div>
-                          <div style={{fontSize:12,letterSpacing:"1px",textTransform:"uppercase",color:"rgba(255,255,255,.6)"}}>{profile.name||"Cardholder"}</div>
+                          <div style={{fontWeight:600,fontSize:12,letterSpacing:"-.01em",color:"rgba(255,255,255,.6)"}}>{profile.name||"Cardholder"}</div>
                           <div style={{fontSize:11,color:"rgba(255,255,255,.35)",marginTop:1}}>{c.name}</div>
                         </div>
                         <div style={{fontSize:10,color:"rgba(255,255,255,.25)"}}>MEMBER SINCE '24</div>
@@ -249,7 +248,7 @@ export function Home({ profile, cards, go, dataLoaded, onUpdateCard }: { profile
         {/* Spending */}
         <div className="au d5" style={{marginBottom:24}}>
           <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:10}}>
-            <div style={{fontSize:11,color:"var(--text3)",fontWeight:500,letterSpacing:".8px",textTransform:"uppercase"}}>Spending</div>
+            <div style={{fontSize:20,color:"var(--text)",fontWeight:700,letterSpacing:"-.02em"}}>Spending</div>
             <button onClick={()=>go("analytics")} style={{fontSize:12,color:"var(--text2)",background:"none",border:"none",cursor:"pointer",fontWeight:500}}>Details →</button>
           </div>
           <div style={{fontSize:22,fontWeight:600,color:"var(--text)",letterSpacing:"-1px",marginBottom:10}}>${totalBal.toLocaleString()}</div>
@@ -257,12 +256,12 @@ export function Home({ profile, cards, go, dataLoaded, onUpdateCard }: { profile
             // Derive spending percentages from user's card data
             const spend = profile.spending || {};
             const catDefs = [
-              {label:"Dining",key:"dining",color:"#6C8EEF"},
-              {label:"Grocery",key:"groceries",color:"#34D399"},
-              {label:"Travel",key:"travel",color:"#FBBF24"},
-              {label:"Gas",key:"gas",color:"#F87171"},
-              {label:"Shopping",key:"shopping",color:"#A78BFA"},
-              {label:"Other",key:"other",color:"#94A3B8"},
+              {label:"Dining",key:"dining",color:"#FF9500"},
+              {label:"Grocery",key:"groceries",color:"#34C759"},
+              {label:"Travel",key:"travel",color:"#0A84FF"},
+              {label:"Gas",key:"gas",color:"#5AC8FA"},
+              {label:"Shopping",key:"shopping",color:"#FF2D55"},
+              {label:"Other",key:"other",color:"#8E8E93"},
             ];
             const catTotals = catDefs.map(c => ({...c, val: Number((spend as any)[c.key]||0) || Math.round(totalBal * [0.28,0.22,0.18,0.12,0.11,0.09][catDefs.indexOf(c)])}));
             const catSum = catTotals.reduce((s,c) => s+c.val, 0) || 1;
@@ -286,11 +285,11 @@ export function Home({ profile, cards, go, dataLoaded, onUpdateCard }: { profile
         {/* Upcoming payments */}
         {cards.filter(c=>c.balance>0).length > 0 && (
           <div className="au d6" style={{marginBottom:24}}>
-            <div style={{fontSize:11,color:"var(--text3)",fontWeight:500,letterSpacing:".8px",textTransform:"uppercase",marginBottom:10}}>Upcoming payments</div>
+            <div style={{fontSize:20,color:"var(--text)",fontWeight:700,letterSpacing:"-.02em",marginBottom:12}}>Upcoming payments</div>
             {cards.filter(c=>c.balance>0).slice(0,3).map((c,i,arr) => (
               <div key={c.id} style={{display:"flex",alignItems:"center",justifyContent:"space-between",padding:"12px 0",borderBottom:i<arr.length-1?"1px solid var(--border)":"none"}}>
                 <div style={{display:"flex",alignItems:"center",gap:10}}>
-                  <div style={{width:26,height:16,borderRadius:4,background:getDesign(c.issuer).bg,flexShrink:0}}/>
+                  <div style={{width:26,height:16,borderRadius:4,background:c.gradient||getDesign(c.issuer).bg,flexShrink:0}}/>
                   <div>
                     <div style={{fontSize:13,fontWeight:400,color:"var(--text)"}}>{c.name}</div>
                     <div style={{fontSize:11,color:"var(--text2)"}}>Due {c.dueDate || "Aug 15"}</div>

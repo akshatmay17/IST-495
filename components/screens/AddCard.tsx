@@ -113,7 +113,7 @@ export function AddCard({ go, onAdd }: { go:(s:S)=>void; onAdd:(card:CreditCard)
             <div style={{background:selected.gradient,borderRadius:20,padding:"24px",marginBottom:24,position:"relative",overflow:"hidden",boxShadow:"0 8px 32px rgba(0,0,0,.5)"}}>
               <div style={{position:"absolute",top:-20,right:-20,width:100,height:100,borderRadius:"50%",background:"rgba(255,255,255,.06)"}}/>
               <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start"}}>
-                <p style={{color:"rgba(255,255,255,.5)",fontSize:12,letterSpacing:1.2,textTransform:"uppercase",marginBottom:4}}>{selected.issuer}</p>
+                <p style={{fontWeight:600,color:"rgba(255,255,255,.5)",fontSize:12,letterSpacing:"-.01em",marginBottom:4}}>{selected.issuer}</p>
                 <NetworkBadge issuer={selected.issuer} size={20}/>
               </div>
               <p style={{color:"#fff",fontSize:20,fontWeight:700,marginBottom:12}}>{selected.name}</p>
@@ -205,13 +205,13 @@ export function AddCard({ go, onAdd }: { go:(s:S)=>void; onAdd:(card:CreditCard)
               {k:"points" as const, label:"Current Points/Miles Balance", placeholder:"0", type:"number"},
             ].map(({k,label,placeholder,type})=>(
               <div key={k} style={{marginBottom:16}}>
-                <label style={{fontSize:13,color:"var(--text2)",fontWeight:600,textTransform:"uppercase",letterSpacing:.6,display:"block",marginBottom:6}}>{label}</label>
+                <label style={{fontSize:13,color:"var(--text2)",fontWeight:600,letterSpacing:"-.01em",display:"block",marginBottom:6}}>{label}</label>
                 <input className="field" type={type} placeholder={placeholder} value={form[k]} onChange={e=>setF(k,e.target.value)} style={{padding:"13px 16px"}}/>
               </div>
             ))}
 
             <div style={{marginBottom:16}}>
-              <label style={{fontSize:13,color:"var(--text2)",fontWeight:600,textTransform:"uppercase",letterSpacing:.6,display:"block",marginBottom:6}}>Date You Opened This Card</label>
+              <label style={{fontSize:13,color:"var(--text2)",fontWeight:600,letterSpacing:"-.01em",display:"block",marginBottom:6}}>Date You Opened This Card</label>
               <input className="field" type="date" value={openedDate} onChange={e=>setOpenedDate(e.target.value)} style={{padding:"13px 16px"}}/>
               <p style={{color:"var(--text3)",fontSize:12,marginTop:6}}>Used for annual fee reminders and 5/24 tracking</p>
             </div>

@@ -9,7 +9,7 @@ test.describe("public pages", () => {
     });
     await page.goto("/");
     await expect(page).toHaveTitle(/WiseCard/);
-    await expect(page.getByRole("heading", { level: 1 })).toContainText("Open your wallet");
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("One wallet");
     expect(errors).toEqual([]);
   });
 

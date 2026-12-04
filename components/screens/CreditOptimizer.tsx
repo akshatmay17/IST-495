@@ -1,7 +1,7 @@
 "use client";
 import { useState, useEffect, useCallback } from "react";
 import { Icon, PageHead } from "@/components/ui";
-import { featureImpacts, riskLevelFor, scoreProfile, whatIfScenarios } from "@/lib/creditModel";
+import { featureImpacts, riskLevelFor, SCORE_BANDS, scoreProfile, whatIfScenarios } from "@/lib/creditModel";
 import { f, pct } from "@/lib/format";
 import { authFetch, supabase } from "@/lib/supabase";
 import type { S, UserProfile } from "@/lib/types";
@@ -79,18 +79,18 @@ export function CreditOptimizer({go, profile}:{go:(s:S)=>void; profile:UserProfi
     setAiLoading(false);
   }, [result, p]);
 
-  const scoreColor = (s:number) => s >= 750 ? "#22c55e" : s >= 700 ? "#65a30d" : s >= 650 ? "#ca8a04" : s >= 600 ? "#ea580c" : "#ef4444";
+  const scoreColor = (s:number) => s >= 700 ? "var(--green)" : s >= 650 ? "var(--amber)" : "var(--red)";
   const scoreLabel = (s:number) => s >= 750 ? "Excellent" : s >= 700 ? "Good" : s >= 650 ? "Fair" : s >= 600 ? "Poor" : "Very Poor";
-  const cardS:React.CSSProperties = { background:"var(--card)", borderRadius:"var(--radius)", padding:18, boxShadow:"var(--shadow)", border:"1px solid var(--border)", marginBottom:14 };
-  const riskColors:{[k:string]:string} = { "Very Low":"#22c55e", "Low":"#65a30d", "Moderate":"#ca8a04", "High":"#ea580c", "Very High":"#ef4444" };
+  const cardS:React.CSSProperties = { background:"var(--surface)", borderRadius:"var(--radius-md)", padding:"22px 22px", boxShadow:"var(--elev-1)", marginBottom:16 };
+  const riskColors:{[k:string]:string} = { "Very Low":"var(--green)", "Low":"var(--green)", "Moderate":"var(--amber)", "High":"var(--red)", "Very High":"var(--red)" };
 
   // Hero score — linear scale, not speedometer
   const ScoreHero = ({score}:{score:number}) => {
     const pct = Math.max(0, Math.min(100, ((score - 300) / 550) * 100));
     return (
       <div style={{textAlign:"center",padding:"8px 0 16px"}}>
-        <div className="score-entrance" style={{fontSize:48,fontWeight:600,color:scoreColor(score),letterSpacing:"-2px",lineHeight:1,transition:"color .4s"}}>{score}</div>
-        <div style={{fontSize:14,fontWeight:600,color:scoreColor(score),marginTop:4,letterSpacing:".5px",textTransform:"uppercase",transition:"color .4s"}}>{scoreLabel(score)}</div>
+        <div className="score-entrance" style={{fontFamily:"var(--display)",fontSize:64,fontWeight:700,color:"var(--text)",letterSpacing:"-.035em",lineHeight:1}}>{score}</div>
+        <div style={{fontSize:15,fontWeight:600,color:scoreColor(score),marginTop:6,transition:"color .4s"}}>{scoreLabel(score)}</div>
         {history.length >= 2 && (() => {
           // real change since the previous analysis (not invented)
           const diff = history[history.length - 1].score - history[history.length - 2].score;
@@ -103,12 +103,12 @@ export function CreditOptimizer({go, profile}:{go:(s:S)=>void; profile:UserProfi
         <div style={{position:"relative",margin:"20px auto 0",maxWidth:320}}>
           <div style={{height:4,borderRadius:2,background:"var(--border)",position:"relative",overflow:"visible"}}>
             <div style={{position:"absolute",left:0,top:0,height:"100%",width:`${pct}%`,borderRadius:2,
-              background:`linear-gradient(90deg, #F87171 0%, #FBBF24 35%, #D4A847 55%, #34D399 80%)`,
-              transition:"width .6s cubic-bezier(.4,0,.2,1)",boxShadow:`0 0 8px ${scoreColor(score)}30`}}/>
+              background:"linear-gradient(90deg, #FF3B30 0%, #FF9500 40%, #FFCC00 62%, #34C759 85%)",
+              transition:"width .6s var(--ease-out)"}}/>
             <div className="marker-animate" style={{position:"absolute",left:`${pct}%`,top:-4,width:12,height:12,borderRadius:"50%",
-              background:scoreColor(score),border:"2px solid var(--surface)",
-              transition:"left .6s cubic-bezier(.4,0,.2,1)",
-              boxShadow:`0 0 12px ${scoreColor(score)}40`}}/>
+              background:"#fff",border:"none",
+              transition:"left .6s var(--ease-out)",
+              boxShadow:"0 1px 4px rgba(0,0,0,.3), 0 0 0 .5px rgba(0,0,0,.08)"}}/>
           </div>
           <div style={{display:"flex",justifyContent:"space-between",marginTop:8}}>
             <span style={{fontSize:10,color:"var(--text3)"}}>300</span>
@@ -118,7 +118,9 @@ export function CreditOptimizer({go, profile}:{go:(s:S)=>void; profile:UserProfi
 
         {/* Next milestone */}
         <div style={{marginTop:12,fontSize:12,color:"var(--text2)"}}>
-          Next milestone: <span style={{fontWeight:600,color:"var(--text)"}}>760 · Excellent</span>
+          {(() => { const next = [...SCORE_BANDS].reverse().find(b => b.min > score); return next
+            ? <>Next milestone: <span style={{fontWeight:600,color:"var(--text)"}}>{next.min} · {next.label}</span></>
+            : <>Top band reached</>; })()}
         </div>
       </div>
     );
@@ -140,39 +142,41 @@ export function CreditOptimizer({go, profile}:{go:(s:S)=>void; profile:UserProfi
   };
 
   const sliders: {label:string; field:keyof typeof p; min:number; max:number; step:number; fmt:(v:number)=>string; warn?:(v:number)=>boolean; tip:string}[] = [
-    { label:"Credit Utilization", field:"utilization", min:0, max:2, step:0.01, fmt:v=>`${(v*100).toFixed(0)}%`, warn:v=>v>0.3, tip:"Balance ÷ Credit Limit. Keep below 30%." },
+    { label:"Credit utilization", field:"utilization", min:0, max:2, step:0.01, fmt:v=>`${(v*100).toFixed(0)}%`, warn:v=>v>0.3, tip:"Balance ÷ Credit Limit. Keep below 30%." },
     { label:"Age", field:"age", min:18, max:100, step:1, fmt:v=>`${v}`, tip:"Older age = lower risk in the model." },
-    { label:"30-59 Days Late", field:"late30", min:0, max:13, step:1, fmt:v=>`${v}`, warn:v=>v>0, tip:"Times 30-59 days past due in last 2 years." },
-    { label:"60-89 Days Late", field:"late60", min:0, max:8, step:1, fmt:v=>`${v}`, warn:v=>v>0, tip:"Times 60-89 days past due in the last 2 years." },
-    { label:"90+ Days Late", field:"late90", min:0, max:13, step:1, fmt:v=>`${v}`, warn:v=>v>0, tip:"Times 90+ days late. Every late-payment type lowers the score." },
-    { label:"Debt-to-Income", field:"debtRatio", min:0, max:5, step:0.01, fmt:v=>`${(v*100).toFixed(0)}%`, warn:v=>v>0.5, tip:"Monthly debt payments ÷ monthly income." },
-    { label:"Monthly Income", field:"income", min:0, max:50000, step:100, fmt:v=>`$${v.toLocaleString()}`, tip:"Gross monthly income before taxes." },
-    { label:"Open Credit Lines", field:"openLoans", min:0, max:40, step:1, fmt:v=>`${v}`, tip:"Total open loans and credit lines." },
-    { label:"Real Estate Loans", field:"realEstate", min:0, max:10, step:1, fmt:v=>`${v}`, tip:"Mortgages and home equity lines." },
+    { label:"30–59 days late", field:"late30", min:0, max:13, step:1, fmt:v=>`${v}`, warn:v=>v>0, tip:"Times 30-59 days past due in last 2 years." },
+    { label:"60–89 days late", field:"late60", min:0, max:8, step:1, fmt:v=>`${v}`, warn:v=>v>0, tip:"Times 60-89 days past due in the last 2 years." },
+    { label:"90+ days late", field:"late90", min:0, max:13, step:1, fmt:v=>`${v}`, warn:v=>v>0, tip:"Times 90+ days late. Every late-payment type lowers the score." },
+    { label:"Debt-to-income", field:"debtRatio", min:0, max:5, step:0.01, fmt:v=>`${(v*100).toFixed(0)}%`, warn:v=>v>0.5, tip:"Monthly debt payments ÷ monthly income." },
+    { label:"Monthly income", field:"income", min:0, max:50000, step:100, fmt:v=>`$${v.toLocaleString()}`, tip:"Gross monthly income before taxes." },
+    { label:"Open credit lines", field:"openLoans", min:0, max:40, step:1, fmt:v=>`${v}`, tip:"Total open loans and credit lines." },
+    { label:"Real estate loans", field:"realEstate", min:0, max:10, step:1, fmt:v=>`${v}`, tip:"Mortgages and home equity lines." },
     { label:"Dependents", field:"dependents", min:0, max:10, step:1, fmt:v=>`${v}`, tip:"Number of dependents in household." },
   ];
 
   const tabs = [
-    { id: "input" as const, label: "Profile", icon: "✏️" },
-    { id: "results" as const, label: "Analysis", icon: "📊" },
-    { id: "ai" as const, label: "AI Insights", icon: "🤖" },
+    { id: "input" as const, label: "Profile" },
+    { id: "results" as const, label: "Analysis" },
+    { id: "ai" as const, label: "AI Insights" },
   ];
 
   return (
-    <div className="px" style={{paddingBottom:100}}>
-      <PageHead title="Credit" sub="Score analysis and improvement"/>
+    <div className="screen desktop-content screen-enter"><div style={{paddingBottom:100}}>
+      <PageHead title="Credit" sub="See what shapes your score, and what would raise it."/>
+      <div className="px">
 
 
 
       {/* Tab nav */}
-      <div style={{display:"flex",gap:4,marginBottom:16,background:"var(--card)",borderRadius:10,padding:4,border:"1px solid var(--border)"}}>
+      <div role="tablist" style={{display:"flex",gap:2,marginBottom:20,background:"rgba(118,118,128,.12)",borderRadius:9,padding:2}}>
         {tabs.map(t => (
-          <button key={t.id} onClick={()=>{if(t.id==="results"&&!result)return;if(t.id==="ai"&&!result)return;setTab(t.id)}} className="press"
-            style={{flex:1,padding:"9px 0",borderRadius:8,fontSize:12,fontWeight:tab===t.id?700:500,border:"none",
-              background:tab===t.id?"var(--accent)":"transparent",color:tab===t.id?"white":"var(--text2)",
-              cursor:t.id!=="input"&&!result?"not-allowed":"pointer",opacity:t.id!=="input"&&!result?0.4:1,
-              transition:"all .2s",fontFamily:"var(--sans)"}}>
-            {t.icon} {t.label}
+          <button key={t.id} role="tab" aria-selected={tab===t.id} onClick={()=>{if(t.id==="results"&&!result)return;if(t.id==="ai"&&!result)return;setTab(t.id)}}
+            style={{flex:1,padding:"7px 0",borderRadius:7,fontSize:13,fontWeight:tab===t.id?600:500,border:"none",
+              background:tab===t.id?"var(--surface)":"transparent",color:"var(--text)",
+              boxShadow:tab===t.id?"0 3px 8px rgba(0,0,0,.12), 0 3px 1px rgba(0,0,0,.04)":"none",
+              cursor:t.id!=="input"&&!result?"not-allowed":"pointer",opacity:t.id!=="input"&&!result?0.35:1,
+              transition:"background .25s var(--ease), box-shadow .25s var(--ease)",fontFamily:"var(--sans)"}}>
+            {t.label}
           </button>
         ))}
       </div>
@@ -187,28 +191,23 @@ export function CreditOptimizer({go, profile}:{go:(s:S)=>void; profile:UserProfi
         </div>
 
         <div style={cardS}>
-          <div style={{fontSize:14,fontWeight:700,color:"var(--text)",marginBottom:4}}>Profile</div>
+          <h2 style={{fontSize:20,fontWeight:700,color:"var(--text)",marginBottom:16}}>Your profile</h2>
           
           {sliders.map(({label,field,min,max,step,fmt,warn,tip}) => (
-            <div key={field} style={{marginBottom:14}}>
+            <div key={field} style={{marginBottom:18}}>
               <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:2}}>
-                <span style={{fontSize:12,fontWeight:600,color:"var(--text)"}}>{label}</span>
-                <span style={{fontSize:13,fontWeight:700,color:warn?.(p[field])?"var(--red)":"var(--accent)",fontFamily:"var(--mono,monospace)"}}>{fmt(p[field])}</span>
+                <span style={{fontSize:15,color:"var(--text)"}}>{label}</span>
+                <span style={{fontSize:15,fontWeight:600,color:warn?.(p[field])?"var(--red)":"var(--text)"}}>{fmt(p[field])}</span>
               </div>
               <input type="range" min={min} max={max} step={step} value={p[field]}
                 onChange={e => setP(prev => ({...prev, [field]: parseFloat(e.target.value)}))}
                 style={{width:"100%",accentColor:warn?.(p[field])?"var(--red)":"var(--accent)",height:6}} />
-              <div style={{fontSize:10,color:"var(--text2)",marginTop:1}}>{tip}</div>
+              <div style={{fontSize:13,color:"var(--text2)",marginTop:2}}>{tip}</div>
             </div>
           ))}
         </div>
 
-        <button onClick={runAnalysis} disabled={loading} className="press spring-hover" style={{
-          width:"100%",padding:"15px 0",borderRadius:12,border:"none",cursor:"pointer",
-          background:loading?"var(--border2)":"var(--accent)",color:"white",
-          fontSize:15,fontWeight:700,boxShadow:"0 4px 14px rgba(212,168,71,.2)",
-          fontFamily:"var(--sans)",
-        }}>
+        <button onClick={runAnalysis} disabled={loading} className="btn-gold" style={{width:"100%",padding:"14px 0",fontSize:17}}>
           {loading ? "Analyzing..." : "Run Analysis"}
         </button>
       </>}
@@ -220,12 +219,12 @@ export function CreditOptimizer({go, profile}:{go:(s:S)=>void; profile:UserProfi
           <ScoreHero score={result.score}/>
           <div style={{display:"flex",justifyContent:"center",gap:20,marginTop:8,flexWrap:"wrap"}}>
             {[
-              {label:"Risk Level",value:result.riskLevel,color:riskColors[result.riskLevel]||"var(--text)"},
-              {label:"Default Prob",value:`${(result.risk*100).toFixed(1)}%`,color:"var(--text)"},
+              {label:"Risk level",value:result.riskLevel,color:riskColors[result.riskLevel]||"var(--text)"},
+              {label:"Default probability",value:`${(result.risk*100).toFixed(1)}%`,color:"var(--text)"},
               {label:"Model",value:"Logistic regression",color:"var(--accent)"},
             ].map((m,i) => (
               <div key={i}>
-                <div style={{fontSize:9,color:"var(--text2)",textTransform:"uppercase",letterSpacing:.8,fontWeight:600}}>{m.label}</div>
+                <div style={{fontSize:13,color:"var(--text2)",letterSpacing:"-.01em",fontWeight:600}}>{m.label}</div>
                 <div style={{fontSize:14,fontWeight:700,color:m.color,marginTop:2}}>{m.value}</div>
               </div>
             ))}
@@ -234,25 +233,23 @@ export function CreditOptimizer({go, profile}:{go:(s:S)=>void; profile:UserProfi
 
         {/* Factor impact breakdown */}
         <div style={cardS}>
-          <div style={{fontSize:14,fontWeight:700,color:"var(--text)",marginBottom:2}}>Factor Breakdown</div>
-          <div style={{fontSize:11,color:"var(--text2)",marginBottom:14}}>How each factor affects your score</div>
+          <h2 style={{fontSize:20,fontWeight:700,color:"var(--text)",marginBottom:4}}>What shapes your score</h2>
+          <div style={{fontSize:14,color:"var(--text2)",marginBottom:12}}>Points each factor adds or costs compared with a typical profile.</div>
           {result.factors.map((f:any, i:number) => {
             const maxImp = Math.max(...result.factors.map((x:any)=>Math.abs(x.impact)), 1);
             const pct = Math.min(Math.abs(f.impact)/maxImp*100, 100);
             const hurts = f.impact > 0;
             return (
-              <div key={i} style={{display:"flex",alignItems:"center",gap:8,padding:"8px 0",borderBottom:i<result.factors.length-1?"1px solid var(--border)":"none"}}>
-                <span style={{width:22,textAlign:"center",flexShrink:0,color:"var(--text2)",display:"flex",alignItems:"center",justifyContent:"center"}}><Icon name={f.icon} size={13}/></span>
-                <div style={{width:110,fontSize:11,color:"var(--text)",fontWeight:500,flexShrink:0}}>{f.feature}</div>
-                <div style={{flex:1,height:8,background:"var(--border)",borderRadius:4,overflow:"hidden",position:"relative"}}>
-                  <div style={{position:"absolute",left:"50%",top:-1,width:1,height:10,background:"var(--text2)",opacity:.3}}/>
+              <div key={i} style={{display:"flex",alignItems:"center",gap:12,padding:"11px 0",borderBottom:i<result.factors.length-1?"1px solid var(--border)":"none"}}>
+                <div style={{width:150,fontSize:14,color:"var(--text)",flexShrink:0}}>{f.feature}</div>
+                <div style={{flex:1,height:6,background:"var(--surface2)",borderRadius:3,overflow:"hidden",position:"relative"}}>
+                  <div style={{position:"absolute",left:"50%",top:0,width:1,height:6,background:"var(--border2)"}}/>
                   <div style={{position:"absolute",...(hurts?{left:"50%"}:{right:"50%"}),top:0,height:"100%",
-                    width:`${pct/2}%`,background:hurts?"#ef4444":"#22c55e",borderRadius:4,
-                    transition:"width .5s cubic-bezier(.4,0,.2,1)",
-                    boxShadow:hurts?"0 0 6px rgba(239,68,68,.3)":"0 0 6px rgba(34,197,94,.3)"}}/>
+                    width:`${pct/2}%`,background:hurts?"var(--red)":"var(--green)",borderRadius:3,
+                    transition:"width .6s var(--ease-out)"}}/>
                 </div>
-                <span style={{fontSize:11,color:"var(--text2)",width:55,textAlign:"right",flexShrink:0,fontFamily:"var(--mono,monospace)"}}>{f.value}</span>
-                <span style={{fontSize:10,fontWeight:700,color:hurts?"#ef4444":"#22c55e",width:16,textAlign:"center"}}>{hurts?"↓":"↑"}</span>
+                <span style={{fontSize:14,color:"var(--text2)",width:70,textAlign:"right",flexShrink:0}}>{f.value}</span>
+                <span style={{fontSize:13,fontWeight:600,color:f.impact===0?"var(--text3)":hurts?"var(--red)":"var(--green)",width:44,textAlign:"right"}}>{f.impact===0?"—":(hurts?"−":"+")+Math.abs(f.impact)}</span>
               </div>
             );
           })}
@@ -261,35 +258,27 @@ export function CreditOptimizer({go, profile}:{go:(s:S)=>void; profile:UserProfi
         {/* Counterfactual scenarios */}
         {result.scenarios.length > 0 && (
           <div style={cardS}>
-            <div style={{fontSize:14,fontWeight:700,color:"var(--text)",marginBottom:2}}>What-If Scenarios</div>
-            <div style={{fontSize:11,color:"var(--text2)",marginBottom:12}}>Counterfactual analysis — how specific changes affect your score</div>
+            <h2 style={{fontSize:20,fontWeight:700,color:"var(--text)",marginBottom:4}}>What would raise it</h2>
+            <div style={{fontSize:14,color:"var(--text2)",marginBottom:8}}>Each change scored by the same model.</div>
             {result.scenarios.map((s:any, i:number) => (
-              <div key={i} style={{display:"flex",alignItems:"center",justifyContent:"space-between",padding:"10px 0",borderBottom:i<result.scenarios.length-1?"1px solid var(--border)":"none"}}>
-                <div style={{display:"flex",alignItems:"center",gap:8,flex:1}}>
-                  <span style={{width:20,height:20,borderRadius:6,background:"var(--accentbg)",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}><Icon name="trending-up" size={11} color="var(--accent)"/></span>
-                  <div>
-                    <div style={{fontSize:12,fontWeight:600,color:"var(--text)"}}>{s.label}</div>
-                    <div style={{fontSize:11,color:"var(--text2)",marginTop:1}}>{s.current} → {s.improved}</div>
-                  </div>
+              <div key={i} style={{display:"flex",alignItems:"center",justifyContent:"space-between",padding:"12px 0",borderBottom:i<result.scenarios.length-1?"1px solid var(--border)":"none"}}>
+                <div style={{flex:1}}>
+                  <div style={{fontSize:15,color:"var(--text)"}}>{s.label}</div>
+                  <div style={{fontSize:13,color:"var(--text2)",marginTop:2}}>{s.current} to {s.improved}</div>
                 </div>
-                <div style={{background:"rgba(34,197,94,.1)",color:"#22c55e",padding:"5px 12px",borderRadius:8,fontSize:14,fontWeight:700,flexShrink:0}}>+{s.gain}</div>
+                <div style={{color:"var(--green)",fontSize:17,fontWeight:600,flexShrink:0}}>+{s.gain}</div>
               </div>
             ))}
           </div>
         )}
 
         {/* AI Analysis button */}
-        <button onClick={runAI} disabled={aiLoading} className="press spring-hover" style={{
-          width:"100%",padding:"15px 0",borderRadius:12,border:"none",cursor:"pointer",
-          background:aiLoading?"var(--border2)":"var(--accent2)",color:"white",
-          fontSize:15,fontWeight:700,boxShadow:"0 4px 14px rgba(212,168,71,.15)",
-          fontFamily:"var(--sans)",marginBottom:10,
-        }}>
+        <button onClick={runAI} disabled={aiLoading} className="btn-gold" style={{width:"100%",padding:"14px 0",fontSize:17,marginBottom:10}}>
           {aiLoading ? "Generating insights..." : "Get AI Insights"}
         </button>
 
         <div style={{display:"flex",gap:8}}>
-          <button onClick={()=>setTab("input")} className="btn-ghost press" style={{flex:1,padding:"12px 0",fontSize:13,fontWeight:600,fontFamily:"var(--sans)"}}>← Adjust Profile</button>
+          <button onClick={()=>setTab("input")} className="btn-ghost press" style={{flex:1,padding:"12px 0"}}>Adjust profile</button>
           <button onClick={()=>{
             const w = window.open("","_blank");
             if (!w) return;
@@ -416,6 +405,6 @@ export function CreditOptimizer({go, profile}:{go:(s:S)=>void; profile:UserProfi
           Score from a logistic regression trained on 150,000 consumer credit records. An estimate, not a FICO score.
         </div>
       </div>
-    </div>
+    </div></div></div>
   );
 }
