@@ -1,0 +1,92 @@
+[
+  {
+    "input": {
+      "utilization": 0.05,
+      "age": 55.0,
+      "late30": 0.0,
+      "debtRatio": 0.2,
+      "income": 9000.0,
+      "openLoans": 10.0,
+      "late90": 0.0,
+      "realEstate": 1.0,
+      "late60": 0.0,
+      "dependents": 0.0
+    },
+    "risk": 0.016778
+  },
+  {
+    "input": {
+      "utilization": 0.35,
+      "age": 35.0,
+      "late30": 0.0,
+      "debtRatio": 0.4,
+      "income": 5000.0,
+      "openLoans": 8.0,
+      "late90": 0.0,
+      "realEstate": 1.0,
+      "late60": 0.0,
+      "dependents": 1.0
+    },
+    "risk": 0.049077
+  },
+  {
+    "input": {
+      "utilization": 0.9,
+      "age": 28.0,
+      "late30": 2.0,
+      "debtRatio": 0.8,
+      "income": 3200.0,
+      "openLoans": 5.0,
+      "late90": 1.0,
+      "realEstate": 0.0,
+      "late60": 1.0,
+      "dependents": 2.0
+    },
+    "risk": 0.394805
+  },
+  {
+    "input": {
+      "utilization": 1.5,
+      "age": 23.0,
+      "late30": 5.0,
+      "debtRatio": 1.2,
+      "income": 1800.0,
+      "openLoans": 3.0,
+      "late90": 4.0,
+      "realEstate": 0.0,
+      "late60": 2.0,
+      "dependents": 3.0
+    },
+    "risk": 0.962447
+  },
+  {
+    "input": {
+      "utilization": 0.2,
+      "age": 70.0,
+      "late30": 0.0,
+      "debtRatio": 0.1,
+      "income": 4000.0,
+      "openLoans": 15.0,
+      "late90": 0.0,
+      "realEstate": 2.0,
+      "late60": 0.0,
+      "dependents": 0.0
+    },
+    "risk": 0.025977
+  },
+  {
+    "input": {
+      "utilization": 0.6,
+      "age": 45.0,
+      "late30": 1.0,
+      "debtRatio": 2.5,
+      "income": 12000.0,
+      "openLoans": 20.0,
+      "late90": 0.0,
+      "realEstate": 3.0,
+      "late60": 0.0,
+      "dependents": 4.0
+    },
+    "risk": 0.161213
+  }
+]

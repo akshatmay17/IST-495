@@ -1,3 +1,5 @@
+import { ErrorBoundary } from "@/components/ErrorBoundary";
+
 export const metadata = {
   title: "WiseCard — Save More on Every Card Spend",
   description: "WiseCard helps you save money on every credit card purchase. Get AI-powered advice on which card to use, track rewards, and minimize interest automatically.",
@@ -42,7 +44,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..700;1,9..144,400..600&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
       </head>
       <body style={{margin:0,padding:0,WebkitFontSmoothing:"antialiased"}}>
-        {children}
+        <ErrorBoundary>{children}</ErrorBoundary>
       </body>
     </html>
   );

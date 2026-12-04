@@ -1,8 +1,8 @@
 # Credit score model: how it was trained
 
-The Credit Score Optimizer (`CreditOptimizer` → `calcScore()` in `app/page.tsx`)
-runs a logistic regression in the browser. Every number in the `FEATURE_STATS`
-table just above it and `MODEL_INTERCEPT` comes from `ml/train_credit_model.py`, and running
+The Credit Score Optimizer runs a logistic regression in the browser
+(`scoreProfile()` in `lib/creditModel.ts`; the server uses the same code).
+Every number in its `FEATURE_STATS` table and `MODEL_INTERCEPT` comes from `ml/train_credit_model.py`, and running
 that script prints exactly the same values.
 
 ## Reproduce it
@@ -80,13 +80,31 @@ score = clamp(300, 850, round(850 − 550 × p_default^0.4))
 
 The probability is the real model output. The mapping to 300–850 is our own design
 choice, because FICO's formula isn't public. The 0.4 power spreads out the low-risk end,
-where most people are.
+where most people are. Risk labels use the same bands as the score
+(`SCORE_BANDS` in `lib/creditModel.ts`):
+
+| Score | Band | Risk label | Default probability |
+|---|---|---|---|
+| 750–850 | Excellent | Very Low | under 1.4% |
+| 700–749 | Good | Low | 1.4–3.9% |
+| 650–699 | Fair | Moderate | 3.9–8.0% |
+| 600–649 | Poor | High | 8.0–13.9% |
+| 300–599 | Very Poor | Very High | over 13.9% |
+
+The training data's average default rate (6.7%) lands in "Fair".
 
 ## Updating the model
 
 Change the cleaning or features in `ml/train_credit_model.py`, rerun it, and paste
-the printed `FEATURE_STATS` block into `app/page.tsx`. The script also writes
-`ml/model_coefficients.json` and `ml/metrics.json`.
+the printed `FEATURE_STATS` block into `lib/creditModel.ts`. The script also writes
+`ml/model_coefficients.json`, `ml/metrics.json` and `ml/parity_cases.json`
+(scikit-learn's predictions for six reference profiles).
+
+Two checks keep the app and the model in sync:
+
+- `python ml/check_parity.py` compares the app's numbers with the retrained model.
+- `npm test` checks that `scoreProfile()` gives the same default probability as
+  scikit-learn for every profile in `ml/parity_cases.json` (within 0.001).
 
 Small differences in the last decimal (for example an AUC of 0.8433 vs 0.8435) can
 come from different scikit-learn versions. The coefficients are the same.

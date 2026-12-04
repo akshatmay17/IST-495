@@ -1,4 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { z } from 'zod'
+import { requireUser } from '@/lib/server/auth'
+import { rateLimit, tooManyRequests } from '@/lib/server/rateLimit'
+import { parseBody } from '@/lib/server/validate'
 
 /* ============================================================
    /api/opportunities
@@ -25,22 +29,6 @@ const MODEL = process.env.OPPORTUNITIES_MODEL || process.env.ANTHROPIC_MODEL || 
 const MAX_PDF_BYTES = 3 * 1024 * 1024
 const MAX_PDF_BASE64_CHARS = Math.ceil(MAX_PDF_BYTES / 3) * 4 + 16
 const MAX_HOBBIES = 6
-
-/* ---------- Rate limiting (per IP, in memory) ---------- */
-
-const rateMap = new Map<string, { count: number; resetAt: number }>()
-
-function checkRate(ip: string): boolean {
-  const now = Date.now()
-  const entry = rateMap.get(ip)
-  if (!entry || now > entry.resetAt) {
-    rateMap.set(ip, { count: 1, resetAt: now + 60_000 })
-    return true
-  }
-  if (entry.count >= 8) return false
-  entry.count++
-  return true
-}
 
 /* ---------- Trusted certification issuers ----------
    A certification is only shown if its issuer is on this list. That is the
@@ -604,23 +592,39 @@ function upstreamFailure(err: unknown, what: 'resume' | 'hobbies') {
 
 /* ---------- Entry point ---------- */
 
+const OpportunitiesBody = z.discriminatedUnion('kind', [
+  z.object({
+    kind: z.literal('career'),
+    // generous cap: the handler returns the friendly "over 3 MB" message
+    resumePdf: z.string().max(MAX_PDF_BASE64_CHARS * 2).optional(),
+    location: z.string().max(200).optional(),
+  }),
+  z.object({
+    kind: z.literal('hobbies'),
+    hobbies: z.array(z.string().max(200)).max(20).optional(),
+    location: z.string().max(200).optional(),
+  }),
+])
+
 export async function POST(req: NextRequest) {
   try {
-    const ip = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || req.headers.get('x-real-ip') || 'anon'
-    if (!checkRate(ip)) {
-      return NextResponse.json({ error: 'Too many requests. Wait a minute and try again.' }, { status: 429 })
-    }
+    const auth = await requireUser(req)
+    if ('response' in auth) return auth.response
+
+    // 8 analyses per user per minute (each one is a large model call)
+    const rl = await rateLimit('opportunities', auth.user.id, { limit: 8, windowSec: 60 })
+    if (!rl.ok) return tooManyRequests(rl.retryAfter, 'Too many requests. Wait a minute and try again.')
+
     if (!process.env.ANTHROPIC_API_KEY) {
       console.error('Opportunities: ANTHROPIC_API_KEY is not set')
       return NextResponse.json({ error: 'The AI service is not configured.' }, { status: 500 })
     }
 
-    let body: any
-    try {
-      body = await req.json()
-    } catch {
-      return NextResponse.json({ error: 'Invalid request.' }, { status: 400 })
-    }
+    // Shape and size checks here; the handlers below do the detailed,
+    // user-friendly validation (PDF signature, hobby cleanup, etc.).
+    const parsed = await parseBody(req, OpportunitiesBody)
+    if ('response' in parsed) return parsed.response
+    const body = parsed.data
 
     if (body?.kind === 'career') return await handleCareer(body)
     if (body?.kind === 'hobbies') return await handleHobbies(body)

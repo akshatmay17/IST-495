@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 export default function NotFound() {
     return (
       <div style={{
@@ -21,13 +23,13 @@ export default function NotFound() {
         <p style={{color:"#718096", fontSize:15, maxWidth:320, lineHeight:1.6, margin:"0 0 32px"}}>
           The page you're looking for doesn't exist or has been moved.
         </p>
-        <a href="/" style={{
+        <Link href="/" style={{
           background:"#2563EB", color:"white", border:"none", borderRadius:10,
           padding:"13px 28px", fontSize:15, fontWeight:600, cursor:"pointer",
           textDecoration:"none", display:"inline-block"
         }}>
           Back to WiseCard
-        </a>
+        </Link>
       </div>
     );
   }

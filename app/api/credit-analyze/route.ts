@@ -1,19 +1,28 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { z } from 'zod'
+import { featureImpacts, riskLevelFor, scoreProfile } from '@/lib/creditModel'
+import { requireUser } from '@/lib/server/auth'
+import { rateLimit, tooManyRequests } from '@/lib/server/rateLimit'
+import { parseBody } from '@/lib/server/validate'
 
-// Rate limiter
-const rateMap = new Map<string, { count: number; resetAt: number }>()
+// 10 AI analyses per user per minute
+const LIMIT = { limit: 10, windowSec: 60 }
 
-function checkRate(ip: string): boolean {
-  const now = Date.now()
-  const entry = rateMap.get(ip)
-  if (!entry || now > entry.resetAt) {
-    rateMap.set(ip, { count: 1, resetAt: now + 60000 })
-    return true
-  }
-  if (entry.count >= 10) return false
-  entry.count++
-  return true
-}
+// Only the raw profile is accepted. The score, risk and factors are
+// recomputed here with the same model the browser uses, so the prompt
+// never contains numbers or text supplied by the client.
+const count = z.number().int().min(0).max(100)
+const CreditBody = z.object({
+  profile: z.object({
+    utilization: z.number().min(0).max(10),
+    age: z.number().int().min(18).max(120),
+    late30: count, late60: count, late90: count,
+    debtRatio: z.number().min(0).max(10),
+    income: z.number().min(0).max(10_000_000),
+    openLoans: count, realEstate: count,
+    dependents: z.number().int().min(0).max(20),
+  }),
+})
 
 // The SHAP-derived model knowledge baked into the prompt
 const MODEL_KNOWLEDGE = `You are WiseCard's Credit Score Optimizer AI. The score you are explaining comes from a logistic regression trained on the Kaggle "Give Me Some Credit" dataset (150,000 consumer records, 10 features, test AUC 0.84). The training pipeline is in ml/train_credit_model.py. A stronger XGBoost model trained on the same data (test AUC 0.87) was used with SHAP to study which features matter most.
@@ -27,28 +36,34 @@ MODEL FINDINGS (from the trained models):
 6. More open credit lines and real-estate loans slightly raise risk in this data (+0.15 and +0.08); dependents slightly raise it (+0.07).
 7. Debt-to-income ratio, once capped to a realistic 0-300% range, has only a small independent effect (+0.02) after the other features are accounted for.
 
-SCORE CALIBRATION (mapped to FICO-like scale):
-- 750-850: Excellent (default prob < 5%)
-- 700-749: Good (5-15%)
-- 650-699: Fair (15-30%)
-- 600-649: Poor (30-50%)
-- 300-599: Very Poor (>50%)
+SCORE CALIBRATION (300-850 scale from score = 850 - 550 x p^0.4, where p = default probability; the training data's average default rate is 6.7%):
+- 750-850: Excellent (default prob under 1.4%)
+- 700-749: Good (1.4-3.9%)
+- 650-699: Fair (3.9-8.0%)
+- 600-649: Poor (8.0-13.9%)
+- 300-599: Very Poor (over 13.9%)
 
 RESPONSE FORMAT: You MUST respond with ONLY a raw JSON object. No markdown, no backticks, no text before or after the JSON. Start your response with { and end with }. This is critical — any text outside the JSON will break the parser.`
 
 export async function POST(req: NextRequest) {
   try {
-    const ip = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'anon'
-    if (!checkRate(ip)) {
-      return NextResponse.json({ error: 'Rate limited' }, { status: 429 })
-    }
+    const auth = await requireUser(req)
+    if ('response' in auth) return auth.response
+
+    const rl = await rateLimit('credit-analyze', auth.user.id, LIMIT)
+    if (!rl.ok) return tooManyRequests(rl.retryAfter)
 
     if (!process.env.ANTHROPIC_API_KEY) {
       console.error('ANTHROPIC_API_KEY is not set -- add it to .env.local (see README)')
       return NextResponse.json({ error: 'The AI service is not configured. Add ANTHROPIC_API_KEY to .env.local.' }, { status: 500 })
     }
 
-    const { profile, score, riskLevel, defaultProb, factors } = await req.json()
+    const parsed = await parseBody(req, CreditBody)
+    if ('response' in parsed) return parsed.response
+    const { profile } = parsed.data
+    const { score, risk: defaultProb } = scoreProfile(profile)
+    const riskLevel = riskLevelFor(defaultProb)
+    const factors = featureImpacts(profile)
 
     const userPrompt = `Analyze this credit profile and provide personalized recommendations:
 
@@ -69,8 +84,8 @@ MODEL OUTPUT:
 - Risk Level: ${riskLevel}
 - Default Probability: ${(defaultProb * 100).toFixed(1)}%
 
-TOP SHAP FACTORS (positive = increases risk, negative = decreases risk):
-${factors.map((f: any) => `- ${f.feature}: impact ${f.impact > 0 ? '+' : ''}${f.impact.toFixed(4)}, current value: ${f.value}`).join('\n')}
+FACTOR IMPACTS (score points compared with a typical profile):
+${factors.map((f) => `- ${f.feature} (current value ${f.value}): ${f.impact > 0 ? `costs ${f.impact} points` : f.impact < 0 ? `adds ${-f.impact} points` : 'no effect'}`).join('\n')}
 
 Respond with this exact JSON structure:
 {

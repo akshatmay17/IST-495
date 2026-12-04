@@ -1,54 +1,40 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
+import { z } from 'zod'
+import { SUPABASE_ANON_KEY, SUPABASE_URL } from '@/lib/supabase'
+import { clientIp, rateLimit, tooManyRequests } from '@/lib/server/rateLimit'
+import { parseBody } from '@/lib/server/validate'
 
-// Rate limit: 3 password reset attempts per email per 15 minutes
-const resetAttempts = new Map<string, { count: number; resetAt: number }>()
+const Body = z.object({ email: z.string().trim().toLowerCase().email().max(254) })
 
-function checkResetLimit(email: string): boolean {
-  const now = Date.now()
-  const windowMs = 15 * 60 * 1000
-  const entry = resetAttempts.get(email)
-  if (!entry || now > entry.resetAt) {
-    resetAttempts.set(email, { count: 1, resetAt: now + windowMs })
-    return true
-  }
-  if (entry.count >= 3) return false
-  entry.count++
-  return true
-}
+const WINDOW = 15 * 60 // 15 minutes
 
 export async function POST(req: NextRequest) {
   try {
-    const { email } = await req.json()
+    const parsed = await parseBody(req, Body)
+    if ('response' in parsed) return NextResponse.json({ error: 'Valid email required' }, { status: 400 })
+    const { email } = parsed.data
 
-    if (!email || typeof email !== 'string' || !email.includes('@')) {
-      return NextResponse.json({ error: 'Valid email required' }, { status: 400 })
+    // Limit per address (3 / 15 min) and per IP (10 / 15 min) to stop email bombing
+    const byEmail = await rateLimit('reset-email', email, { limit: 3, windowSec: WINDOW })
+    const byIp = await rateLimit('reset-ip', clientIp(req.headers), { limit: 10, windowSec: WINDOW })
+    if (!byEmail.ok || !byIp.ok) {
+      return tooManyRequests(Math.max(byEmail.retryAfter, byIp.retryAfter), 'Too many reset attempts. Please wait 15 minutes.')
     }
 
-    if (!checkResetLimit(email.toLowerCase())) {
-      return NextResponse.json(
-        { error: 'Too many reset attempts. Please wait 15 minutes.' },
-        { status: 429 }
-      )
-    }
-
-    if (!process.env.SUPABASE_SERVICE_ROLE_KEY) {
-      console.error('SUPABASE_SERVICE_ROLE_KEY is not set -- add it to .env.local (see README)')
-      return NextResponse.json({ error: 'Account management is not configured on this server.' }, { status: 500 })
-    }
-    const supabase = createClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://xlizcyyuadwnmdqbkjfg.supabase.co',
-      process.env.SUPABASE_SERVICE_ROLE_KEY!
-    )
-
-    await supabase.auth.admin.generateLink({
-      type: 'recovery',
-      email,
+    // resetPasswordForEmail sends Supabase's recovery email. The link signs
+    // the user in and the app opens the Change Password form
+    // (PASSWORD_RECOVERY event in app/page.tsx). No admin key is needed.
+    const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+      auth: { persistSession: false, autoRefreshToken: false },
     })
+    const { error } = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: new URL(req.url).origin,
+    })
+    if (error) console.error('Forgot password:', error.message)
 
-    // Always return success to prevent email enumeration attacks
+    // Always report success so the response doesn't reveal which emails have accounts
     return NextResponse.json({ success: true })
-
   } catch (error) {
     console.error('Forgot password error:', error)
     return NextResponse.json({ error: 'Server error' }, { status: 500 })

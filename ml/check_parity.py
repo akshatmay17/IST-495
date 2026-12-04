@@ -1,5 +1,5 @@
 """
-Check that the model numbers hard-coded in app/page.tsx match the numbers
+Check that the model numbers hard-coded in lib/creditModel.ts match the numbers
 in ml/model_coefficients.json (written by train_credit_model.py).
 
 Run from the repo root after training:
@@ -20,7 +20,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 TOLERANCE = 0.01  # the app rounds income mean/std to 2 decimals
 
-app_src = (ROOT / "app" / "page.tsx").read_text(encoding="utf-8")
+app_src = (ROOT / "lib" / "creditModel.ts").read_text(encoding="utf-8")
 trained = json.loads((ROOT / "ml" / "model_coefficients.json").read_text())
 
 problems = []

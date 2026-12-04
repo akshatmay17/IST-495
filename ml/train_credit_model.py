@@ -2,7 +2,7 @@
 WiseCard credit-score model: reproducible training script.
 
 Trains the logistic regression that powers the Credit Score Optimizer
-(`calcScore()` in app/page.tsx) on the Kaggle "Give Me Some Credit" dataset,
+(`scoreProfile()` in lib/creditModel.ts) on the Kaggle "Give Me Some Credit" dataset,
 then prints the exact numbers the app uses: per-feature mean, std,
 coefficient, and the intercept.
 
@@ -12,6 +12,7 @@ Run from the repo root:
 
 Outputs:
     ml/model_coefficients.json   numbers to paste into FEATURE_STATS
+    ml/parity_cases.json         sklearn predictions the JS unit tests compare against
     ml/metrics.json              test AUC and dataset facts
 """
 
@@ -47,7 +48,7 @@ LATE_COLS = [
     "NumberOfTimes90DaysLate",
 ]
 
-# Raw Kaggle column -> key used in app/page.tsx FEATURE_STATS (same order as the app)
+# Raw Kaggle column -> key used in lib/creditModel.ts FEATURE_STATS (same order as the app)
 FEATURES = {
     "RevolvingUtilizationOfUnsecuredLines": "utilization",
     "age": "age",
@@ -136,13 +137,15 @@ def main() -> int:
     out = {"intercept": round(float(model.intercept_[0]), 4), "features": stats}
     (HERE / "model_coefficients.json").write_text(json.dumps(out, indent=2) + "\n")
 
-    # Paste-ready block for app/page.tsx
-    print("\n// Paste into app/page.tsx (just above function CreditOptimizer)")
+    # Paste-ready block for lib/creditModel.ts
+    print("\n// Paste into lib/creditModel.ts (replace FEATURE_STATS and MODEL_INTERCEPT)")
     print("const FEATURE_STATS = {")
     for k, s in stats.items():
         print(f"  {k + ':':<13}{{ mean: {s['mean']}, std: {s['std']}, coef: {s['coef']} }},")
     print("};")
     print(f"const MODEL_INTERCEPT = {out['intercept']};")
+
+    write_parity_cases(scaler, model, cols)
 
     metrics = {"rows_raw": int(len(raw)), "rows_clean": int(len(df)), "default_rate": round(float(raw[TARGET].mean()), 4),
                "logreg_test_auc": round(float(auc), 4)}
@@ -155,7 +158,28 @@ def main() -> int:
     return 0
 
 
-# ------------------------------------------- 4. Optional: XGBoost + SHAP
+# ------------------------------------------- 4. Reference predictions for tests
+def write_parity_cases(scaler, model, cols) -> None:
+    """Save sklearn's predictions for a few profiles. The JavaScript unit
+    tests (tests/creditModel.test.ts) check that the browser model gives
+    the same default probability for each one."""
+    profiles = [
+        # utilization, age, late30, debtRatio, income, openLoans, late90, realEstate, late60, dependents
+        [0.05, 55, 0, 0.20, 9000, 10, 0, 1, 0, 0],
+        [0.35, 35, 0, 0.40, 5000, 8, 0, 1, 0, 1],
+        [0.90, 28, 2, 0.80, 3200, 5, 1, 0, 1, 2],
+        [1.50, 23, 5, 1.20, 1800, 3, 4, 0, 2, 3],
+        [0.20, 70, 0, 0.10, 4000, 15, 0, 2, 0, 0],
+        [0.60, 45, 1, 2.50, 12000, 20, 0, 3, 0, 4],
+    ]
+    frame = pd.DataFrame(profiles, columns=cols)
+    probs = model.predict_proba(scaler.transform(frame))[:, 1]
+    keys = [FEATURES[c] for c in cols]
+    cases = [{"input": dict(zip(keys, map(float, row))), "risk": round(float(p), 6)} for row, p in zip(profiles, probs)]
+    (HERE / "parity_cases.json").write_text(json.dumps(cases, indent=2) + "\n")
+
+
+# ------------------------------------------- 5. Optional: XGBoost + SHAP
 def train_xgb_and_shap(train: pd.DataFrame, test: pd.DataFrame) -> dict:
     """The stronger (non-portable) model used to study which features matter."""
     import shap

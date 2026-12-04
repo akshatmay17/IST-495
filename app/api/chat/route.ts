@@ -1,41 +1,19 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { z } from 'zod'
+import { requireUser } from '@/lib/server/auth'
+import { rateLimit, tooManyRequests } from '@/lib/server/rateLimit'
+import { parseBody } from '@/lib/server/validate'
 
-// In-memory rate limiter: max 20 requests per user per minute
-const rateLimitMap = new Map<string, { count: number; resetAt: number }>()
+// 20 chat messages per user per minute
+const LIMIT = { limit: 20, windowSec: 60 }
 
-// Separate, tighter limit on web-search-triggered requests (search costs more)
-const searchRateLimitMap = new Map<string, { count: number; resetAt: number }>()
-
-function checkRateLimit(userId: string): { allowed: boolean; retryAfter?: number } {
-  const now = Date.now()
-  const windowMs = 60 * 1000
-  const maxRequests = 20
-
-  const entry = rateLimitMap.get(userId)
-
-  if (!entry || now > entry.resetAt) {
-    rateLimitMap.set(userId, { count: 1, resetAt: now + windowMs })
-    return { allowed: true }
-  }
-
-  if (entry.count >= maxRequests) {
-    const retryAfter = Math.ceil((entry.resetAt - now) / 1000)
-    return { allowed: false, retryAfter }
-  }
-
-  entry.count++
-  return { allowed: true }
-}
-
-setInterval(() => {
-  const now = Date.now()
-  for (const [key, val] of Array.from(rateLimitMap.entries())) {
-    if (now > val.resetAt) rateLimitMap.delete(key)
-  }
-  for (const [key, val] of Array.from(searchRateLimitMap.entries())) {
-    if (now > val.resetAt) searchRateLimitMap.delete(key)
-  }
-}, 5 * 60 * 1000)
+const ChatBody = z.object({
+  messages: z.array(z.object({
+    role: z.enum(['user', 'assistant']),
+    content: z.string().min(1).max(8_000),
+  })).min(1).max(40),
+  systemPrompt: z.string().max(20_000).optional(),
+})
 
 const LIVE_DATA_INSTRUCTIONS = `
 
@@ -43,30 +21,20 @@ LIVE DATA RULE: Credit card APRs, sign-up bonuses, annual fees, and transfer rat
 
 export async function POST(req: NextRequest) {
   try {
-    const ip = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim()
-              || req.headers.get('x-real-ip')
-              || 'anonymous'
+    const auth = await requireUser(req)
+    if ('response' in auth) return auth.response
 
-    const { allowed, retryAfter } = checkRateLimit(ip)
-
-    if (!allowed) {
-      return NextResponse.json(
-        { error: `Too many requests. Please wait ${retryAfter} seconds before trying again.` },
-        { status: 429, headers: { 'Retry-After': String(retryAfter) } }
-      )
-    }
+    const rl = await rateLimit('chat', auth.user.id, LIMIT)
+    if (!rl.ok) return tooManyRequests(rl.retryAfter, `Too many requests. Please wait ${rl.retryAfter} seconds before trying again.`)
 
     if (!process.env.ANTHROPIC_API_KEY) {
       console.error('ANTHROPIC_API_KEY is not set -- add it to .env.local (see README)')
       return NextResponse.json({ error: 'The AI service is not configured. Add ANTHROPIC_API_KEY to .env.local.' }, { status: 500 })
     }
 
-    const body = await req.json()
-    const { messages, systemPrompt } = body
-
-    if (!messages || !Array.isArray(messages) || messages.length === 0) {
-      return NextResponse.json({ error: 'Invalid request: messages array required' }, { status: 400 })
-    }
+    const parsed = await parseBody(req, ChatBody)
+    if ('response' in parsed) return parsed.response
+    const { messages, systemPrompt } = parsed.data
 
     const cappedMessages = messages.slice(-20)
 

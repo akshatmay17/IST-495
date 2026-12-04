@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { authFetch } from "@/lib/supabase";
 
 /* ============================================================
    OPPORTUNITIES
@@ -134,7 +135,7 @@ function toBase64(file: File): Promise<string> {
 async function postJson<T>(payload: Record<string, unknown>): Promise<T> {
   let res: Response;
   try {
-    res = await fetch("/api/opportunities", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+    res = await authFetch("/api/opportunities", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
   } catch {
     throw new Error("We couldn't reach the server. Check your connection and try again.");
   }

@@ -2,6 +2,41 @@
 
 Notable changes to WiseCard, newest first.
 
+## 1.1.0 — December 2026
+
+Security
+- AI and account routes now require a signed-in user; per-user rate limits
+  (Upstash Redis when configured); zod validation on every request body
+- Credit AI route recalculates the score server-side instead of trusting the
+  browser's numbers (blocks fake scores and prompt injection)
+- Content-Security-Policy and security headers; `X-Powered-By` removed
+- Upgraded Next.js 14.1 → 15.5 and all dependencies: `npm audit` reports
+  0 vulnerabilities (Next 14 had unpatched critical advisories)
+- Dependabot, CodeQL code scanning, `npm audit` in CI
+
+Fixes
+- "Forgot password" now actually sends the reset email, and the link opens
+  the Change Password form
+- Risk level and score band always agree (a "Poor" score showed "Low" risk)
+- Insights shows real logged spending with real dates; removed the generated
+  chart, the invented "vs last month" change and the fixed "3x points"
+- Rewards credits start at $0 used and can be updated (the usage was invented)
+- Removed invented "+N this month" score changes and expired placeholder offers
+- Smart picks choose the best multiplier for travel or dining from your cards
+- Transactions are dated in your timezone instead of UTC
+- Mobile tab bar was see-through in dark mode
+- The error boundary existed but was never used; it now wraps the app
+- Model labels in the UI say "logistic regression" (they said gradient boosting)
+
+Engineering
+- Split the 7,200-line `app/page.tsx` into one file per screen plus `lib/`
+- Credit model moved to `lib/creditModel.ts` and shared by browser and server
+- 37 unit tests (Vitest), including parity with scikit-learn predictions;
+  16 browser tests (Playwright, desktop and mobile)
+- Optional Sentry error tracking (not loaded unless configured)
+- Accessible names on icon-only navigation buttons
+- README screenshots, deployment guide, security and testing sections
+
 ## 1.0.0 — December 2026
 
 Course submission release (IST 495).

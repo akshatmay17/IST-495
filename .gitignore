@@ -39,3 +39,11 @@ Thumbs.db
 ml/data/
 __pycache__/
 .venv/
+
+# test output
+/playwright-report/
+/test-results/
+/coverage/
+
+# Sentry
+.env.sentry-build-plugin
