@@ -1,0 +1,16 @@
+Copyright (c) 2026 Akshat Agarwal. All rights reserved.
+
+This repository is publicly visible for academic review (Penn State IST 495)
+and as a portfolio piece. No license is granted to copy, modify, distribute,
+sublicense, or use this code or any part of it, for any purpose, without the
+prior written permission of the copyright holder.
+
+Permitted without asking: viewing the code, and cloning and running it
+locally solely to evaluate this project (for example, grading or peer review).
+
+Third-party software used by this project (listed in package.json and
+ml/requirements.txt) remains under its own licenses. The "Give Me Some Credit"
+dataset used to train the credit model is subject to Kaggle's terms and is not
+redistributed in this repository.
+
+For permission requests, contact the author through GitHub: @akshatmay17

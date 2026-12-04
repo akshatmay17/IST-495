@@ -1,12 +1,21 @@
 {
   "name": "wisecard",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
+  "description": "AI credit card wallet and personal finance advisor: card optimization, a trained credit-score model, and Claude-powered advice.",
+  "author": "Akshat Agarwal",
+  "license": "UNLICENSED",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/akshatmay17/IST-495.git"
+  },
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "next lint",
+    "typecheck": "tsc --noEmit",
+    "check": "npm run typecheck && npm run lint && npm run build"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.108.1",

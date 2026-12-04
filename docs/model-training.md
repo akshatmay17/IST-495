@@ -1,8 +1,8 @@
 # Credit score model: how it was trained
 
 The Credit Score Optimizer (`CreditOptimizer` → `calcScore()` in `app/page.tsx`)
-runs a logistic regression in the browser. Every number in its `FEATURE_STATS`
-table and `MODEL_INTERCEPT` comes from `ml/train_credit_model.py`, and running
+runs a logistic regression in the browser. Every number in the `FEATURE_STATS`
+table just above it and `MODEL_INTERCEPT` comes from `ml/train_credit_model.py`, and running
 that script prints exactly the same values.
 
 ## Reproduce it

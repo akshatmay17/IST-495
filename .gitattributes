@@ -1,0 +1,5 @@
+# Store text files with LF line endings so the repo behaves the same on
+# Windows, macOS and Linux (prevents "patch does not apply" CRLF issues).
+* text=auto eol=lf
+*.png binary
+*.ico binary

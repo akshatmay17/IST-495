@@ -1267,7 +1267,7 @@ function NetworkBadge({ issuer, size=22 }: { issuer:string; size?:number }) {
    TOAST NOTIFICATION SYSTEM
    ============================================================ */
 let _showToast: ((msg: string, type?: ToastType) => void) | null = null;
-export const showToast = (msg: string, type: ToastType = "success") => { _showToast?.(msg, type); };
+const showToast = (msg: string, type: ToastType = "success") => { _showToast?.(msg, type); };
 
 function ToastContainer() {
   const [toasts, setToasts] = useState<Toast[]>([]);
@@ -1425,7 +1425,7 @@ function Sidebar({ active, go, theme, toggleTheme, profile, onSignOut }: {
           <div style={{opacity:expanded?1:0,transition:"opacity .2s",whiteSpace:"nowrap",minWidth:0}}>
             <div style={{fontSize:13,fontWeight:700,color:"var(--text)",letterSpacing:"-.2px"}}>{profile.name||"User"}</div>
             <div style={{display:"flex",alignItems:"center",gap:6,marginTop:2}}>
-              <span style={{fontSize:20,fontWeight:800,color:scoreColor,letterSpacing:"-1px",lineHeight:1}}>{profile.creditRange?.split("–")[0]||"740"}</span>
+              <span style={{fontSize:20,fontWeight:800,color:scoreColor,letterSpacing:"-1px",lineHeight:1}}>{profile.creditScore?.split(/[-–+ ]/)[0]||"740"}</span>
               <span style={{fontSize:10,color:"var(--text2)",fontWeight:500}}>Very Good</span>
             </div>
           </div>
@@ -1651,7 +1651,7 @@ function Onboard({ done }: { done:(p:UserProfile)=>void }) {
                 <p style={{color:"var(--text)",fontSize:14,fontWeight:600}}>{title}</p>
                 <p style={{color:"var(--text2)",fontSize:13,marginTop:2}}>{desc}</p>
               </div>
-              <span style={{color:"var(--text3)",fontSize:20}}>-></span>
+              <span style={{color:"var(--text3)",fontSize:20}}>{"->"}</span>
             </button>
           ))}
         </div>
@@ -1696,7 +1696,7 @@ function Home({ profile, cards, go, dataLoaded, onUpdateCard }: { profile:UserPr
   );
 
   const utilColor = util<30?"var(--green)":util<50?"var(--amber)":"var(--red)";
-  const score = profile.creditRange?.split("–")[0]||"740";
+  const score = profile.creditScore?.split(/[-–+ ]/)[0]||"740";
   const ac = cards[activeCard] || cards[0];
   const acUtil = ac ? (ac.limit > 0 ? Math.round(ac.balance/ac.limit*100) : 0) : 0;
   const acUtilColor = acUtil<30?"var(--green)":acUtil<50?"var(--amber)":"var(--red)";
@@ -2146,7 +2146,7 @@ function AddCard({ go, onAdd }: { go:(s:S)=>void; onAdd:(card:CreditCard)=>void 
                 <p style={{color:"var(--accent)",fontSize:13,fontWeight:700,marginBottom:8}}> Key Benefits</p>
                 {(selected.keyBenefits||[]).map((b:string,i:number)=>(
                   <div key={i} style={{display:"flex",gap:8,alignItems:"flex-start",marginBottom:i<selected.keyBenefits.length-1?6:0}}>
-                    <span style={{color:"var(--accent)",fontSize:11,flexShrink:0,marginTop:2}}>-></span>
+                    <span style={{color:"var(--accent)",fontSize:11,flexShrink:0,marginTop:2}}>{"->"}</span>
                     <p style={{color:"var(--text2)",fontSize:13,lineHeight:1.4}}>{b}</p>
                   </div>
                 ))}
@@ -2203,7 +2203,7 @@ function AddCard({ go, onAdd }: { go:(s:S)=>void; onAdd:(card:CreditCard)=>void 
 
             <div style={{marginTop:24}}>
               <button onClick={handleAdd} className="btn-gold press" style={{width:"100%"}}>
-                Add {selected.name} ->
+                Add {selected.name} {"->"}
               </button>
               <p style={{color:"var(--text3)",fontSize:12,textAlign:"center",marginTop:10,display:"flex",alignItems:"center",justifyContent:"center",gap:5}}><Icon name="lock" size={10}/> Encrypted · Never shared · You can update anytime</p>
             </div>
@@ -2675,7 +2675,7 @@ PORTFOLIO: ${f(totalPts)} total points worth ~$${f(Math.round(totalPts*0.015))} 
               color:val.trim()&&!busy?"#ffffff":"var(--text3)",fontSize:18,
               transition:"all .2s",
               boxShadow:val.trim()&&!busy?"0 4px 20px rgba(37,99,235,.15)":"none",
-            }}>-></button>
+            }}>{"->"}</button>
           </div>
         </div>
       </div>
@@ -2852,8 +2852,8 @@ function Goals({ goals, onAdd, onUpdateProgress, onDelete, profile }: { goals:Go
   const [add, setAdd] = useState(false);
   const [title, setTitle] = useState(""); const [target, setTarget] = useState(""); const [due, setDue] = useState(""); const [emoji, setEmoji] = useState("🎯");
   const [expanded, setExpanded] = useState<string|null>(null);
-  const [jobStatus, setJobStatus] = useState<"student"|"employed"|"unemployed"|"">(profile.occupation?.toLowerCase().includes("student")?"student":"");
-  const [university, setUniversity] = useState(profile.occupation?.includes("Penn State")?"Penn State University":"");
+  const [jobStatus, setJobStatus] = useState<"student"|"employed"|"unemployed"|"">("");
+  const [university, setUniversity] = useState("");
   const [showSetup, setShowSetup] = useState(false);
   const [jobFilter, setJobFilter] = useState("all");
   const [updateId, setUpdateId] = useState<string|null>(null);
@@ -3839,6 +3839,27 @@ function AIRecommender({go, cards, profile}:{go:(s:S)=>void; cards:CreditCard[];
   );
 }
 
+/* ── ML Scoring Engine ──────────────────────────────────────────────
+   Real logistic regression trained on the "Give Me Some Credit" dataset
+   (Kaggle, 150,000 consumer records, 10 features). Train/test split:
+   80/20 stratified, random_state=42. Test-set AUC: 0.8433.
+   Coefficients below are the actual fitted weights (StandardScaler-
+   normalized), not estimates. See docs/model-training.md and
+   ml/train_credit_model.py for the full pipeline (cleaning, feature engineering, SHAP analysis). ── */
+const FEATURE_STATS = {
+  utilization: { mean: 0.3201, std: 0.3521, coef: 0.8158 },
+  age:         { mean: 52.315, std: 14.7586, coef: -0.2269 },
+  late30:      { mean: 0.2685, std: 0.8812, coef: 0.3002 },
+  debtRatio:   { mean: 0.8864, std: 1.1056, coef: 0.0159 },
+  income:      { mean: 6410.11, std: 10951.65, coef: -0.2555 },
+  openLoans:   { mean: 8.4637, std: 5.1529, coef: 0.1476 },
+  late90:      { mean: 0.1205, std: 0.8627, coef: 0.2665 },
+  realEstate:  { mean: 1.0196, std: 1.1355, coef: 0.0808 },
+  late60:      { mean: 0.0849, std: 0.5687, coef: 0.1187 },
+  dependents:  { mean: 0.7362, std: 1.1076, coef: 0.0723 },
+};
+const MODEL_INTERCEPT = -3.1815;
+
 function CreditOptimizer({go, profile}:{go:(s:S)=>void; profile:UserProfile}) {
   const [tab, setTab] = useState<"input"|"results"|"ai">("input");
   const [loading, setLoading] = useState(false);
@@ -3852,26 +3873,6 @@ function CreditOptimizer({go, profile}:{go:(s:S)=>void; profile:UserProfile}) {
     debtRatio: 0.4, income: 5000, openLoans: 8, realEstate: 1, dependents: 1,
   });
 
-  /* ── ML Scoring Engine ──────────────────────────────────────────────
-     Real logistic regression trained on the "Give Me Some Credit" dataset
-     (Kaggle, 150,000 consumer records, 10 features). Train/test split:
-     80/20 stratified, random_state=42. Test-set AUC: 0.8433.
-     Coefficients below are the actual fitted weights (StandardScaler-
-     normalized), not estimates. See docs/model-training.md and
-     ml/train_credit_model.py for the full pipeline (cleaning, feature engineering, SHAP analysis). ── */
-  const FEATURE_STATS = {
-    utilization: { mean: 0.3201, std: 0.3521, coef: 0.8158 },
-    age:         { mean: 52.315, std: 14.7586, coef: -0.2269 },
-    late30:      { mean: 0.2685, std: 0.8812, coef: 0.3002 },
-    debtRatio:   { mean: 0.8864, std: 1.1056, coef: 0.0159 },
-    income:      { mean: 6410.11, std: 10951.65, coef: -0.2555 },
-    openLoans:   { mean: 8.4637, std: 5.1529, coef: 0.1476 },
-    late90:      { mean: 0.1205, std: 0.8627, coef: 0.2665 },
-    realEstate:  { mean: 1.0196, std: 1.1355, coef: 0.0808 },
-    late60:      { mean: 0.0849, std: 0.5687, coef: 0.1187 },
-    dependents:  { mean: 0.7362, std: 1.1076, coef: 0.0723 },
-  };
-  const MODEL_INTERCEPT = -3.1815;
 
   const calcScore = useCallback((pr:typeof p) => {
     // Standardize each raw input the same way the training data was
@@ -4149,7 +4150,7 @@ function CreditOptimizer({go, profile}:{go:(s:S)=>void; profile:UserProfile}) {
           ))}
         </div>
 
-        <button onClick={runAnalysis} disabled={loading} className="press" className="spring-hover" style={{
+        <button onClick={runAnalysis} disabled={loading} className="press spring-hover" style={{
           width:"100%",padding:"15px 0",borderRadius:12,border:"none",cursor:"pointer",
           background:loading?"var(--border2)":"var(--accent)",color:"white",
           fontSize:15,fontWeight:700,boxShadow:"0 4px 14px rgba(212,168,71,.2)",
@@ -4225,7 +4226,7 @@ function CreditOptimizer({go, profile}:{go:(s:S)=>void; profile:UserProfile}) {
         )}
 
         {/* AI Analysis button */}
-        <button onClick={runAI} disabled={aiLoading} className="press" className="spring-hover" style={{
+        <button onClick={runAI} disabled={aiLoading} className="press spring-hover" style={{
           width:"100%",padding:"15px 0",borderRadius:12,border:"none",cursor:"pointer",
           background:aiLoading?"var(--border2)":"var(--accent2)",color:"white",
           fontSize:15,fontWeight:700,boxShadow:"0 4px 14px rgba(212,168,71,.15)",
@@ -4585,7 +4586,7 @@ function LifestyleOptimizer({go, cards, profile}:{go:(s:S)=>void; cards:CreditCa
                           </div>
                           {r.cardEarning > 0 && (
                             <p style={{color:"var(--text3)",fontSize:12}}>
-                              Use {r.card} -> earn ${r.cardEarning} back
+                              Use {r.card} {"->"} earn ${r.cardEarning} back
                             </p>
                           )}
                         </div>

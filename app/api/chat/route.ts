@@ -29,10 +29,10 @@ function checkRateLimit(userId: string): { allowed: boolean; retryAfter?: number
 
 setInterval(() => {
   const now = Date.now()
-  for (const [key, val] of rateLimitMap.entries()) {
+  for (const [key, val] of Array.from(rateLimitMap.entries())) {
     if (now > val.resetAt) rateLimitMap.delete(key)
   }
-  for (const [key, val] of searchRateLimitMap.entries()) {
+  for (const [key, val] of Array.from(searchRateLimitMap.entries())) {
     if (now > val.resetAt) searchRateLimitMap.delete(key)
   }
 }, 5 * 60 * 1000)

@@ -137,10 +137,12 @@ def main() -> int:
     (HERE / "model_coefficients.json").write_text(json.dumps(out, indent=2) + "\n")
 
     # Paste-ready block for app/page.tsx
-    print("\n// Paste into app/page.tsx -> CreditOptimizer -> FEATURE_STATS")
+    print("\n// Paste into app/page.tsx (just above function CreditOptimizer)")
+    print("const FEATURE_STATS = {")
     for k, s in stats.items():
-        print(f"    {k + ':':<13}{{ mean: {s['mean']}, std: {s['std']}, coef: {s['coef']} }},")
-    print(f"  const MODEL_INTERCEPT = {out['intercept']};")
+        print(f"  {k + ':':<13}{{ mean: {s['mean']}, std: {s['std']}, coef: {s['coef']} }},")
+    print("};")
+    print(f"const MODEL_INTERCEPT = {out['intercept']};")
 
     metrics = {"rows_raw": int(len(raw)), "rows_clean": int(len(df)), "default_rate": round(float(raw[TARGET].mean()), 4),
                "logreg_test_auc": round(float(auc), 4)}
