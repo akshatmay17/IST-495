@@ -2,6 +2,16 @@
 
 Notable changes to WiseCard, newest first.
 
+## 1.2.1 — December 2026
+
+Add a card: search that works the way people type
+- Type the bank and the card together ("amex blue cash everyday"), just the
+  first few letters ("blu", "sapph"), a nickname ("bofa", "cap one", "csr")
+  or with a small typo ("saphire"); the closest match is listed first
+- Result count, a clear button and a friendly "no cards match" message
+- Card thumbnails now look like real cards, with each card's colors and a chip
+- Unit tests for the search (`tests/unit/cardSearch.test.ts`)
+
 ## 1.2.0 — December 2026
 
 Design: an Apple-style redesign of the whole app

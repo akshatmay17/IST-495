@@ -2,6 +2,8 @@
 import { useState } from "react";
 import { Icon, NetworkBadge, PageHead } from "@/components/ui";
 import { CARD_DB } from "@/lib/data";
+import { searchCards } from "@/lib/cardSearch";
+import { CardChip, CardThumb } from "@/components/CardArt";
 import type { CreditCard, S } from "@/lib/types";
 
 export function AddCard({ go, onAdd }: { go:(s:S)=>void; onAdd:(card:CreditCard)=>void }) {
@@ -12,11 +14,7 @@ export function AddCard({ go, onAdd }: { go:(s:S)=>void; onAdd:(card:CreditCard)
   const [openedDate, setOpenedDate] = useState(new Date().toISOString().slice(0,10));
   const setF = (k: keyof typeof form, v: string) => setForm(p=>({...p,[k]:v}));
 
-  const filtered = CARD_DB.filter(c =>
-    c.name.toLowerCase().includes(search.toLowerCase()) ||
-    c.issuer.toLowerCase().includes(search.toLowerCase()) ||
-    c.category.toLowerCase().includes(search.toLowerCase())
-  );
+  const filtered = searchCards(CARD_DB, search);
 
   const handleAdd = () => {
     if (!selected) return;
@@ -57,7 +55,12 @@ export function AddCard({ go, onAdd }: { go:(s:S)=>void; onAdd:(card:CreditCard)
         {step==="search" && (
           <div className="ai">
             <p style={{color:"var(--text2)",fontSize:14,marginBottom:20,lineHeight:1.6}}>Search from 50+ US credit cards. We'll auto-fill reward rates, perks, and offers.</p>
-            <input className="field" placeholder="Search by card name, bank, or category..." value={search} onChange={e=>setSearch(e.target.value)} style={{marginBottom:20}} autoFocus/>
+            <div style={{position:"relative",marginBottom:20}}>
+              <input className="field" type="text" inputMode="search" enterKeyHint="search" aria-label="Search cards" placeholder="Try “amex blue”, “sapphire” or “cap one”" value={search} onChange={e=>setSearch(e.target.value)} style={{paddingRight:44,boxSizing:"border-box"}} autoFocus autoComplete="off" spellCheck={false}/>
+              {search && (
+                <button type="button" onClick={()=>setSearch("")} aria-label="Clear search" className="press" style={{position:"absolute",right:10,top:"50%",transform:"translateY(-50%)",width:26,height:26,borderRadius:"50%",border:"none",background:"var(--border2)",color:"var(--text2)",fontSize:14,lineHeight:"26px",cursor:"pointer"}}>×</button>
+              )}
+            </div>
 
             {/* Categories */}
             <div style={{display:"flex",gap:8,flexWrap:"wrap",marginBottom:16}}>
@@ -66,6 +69,17 @@ export function AddCard({ go, onAdd }: { go:(s:S)=>void; onAdd:(card:CreditCard)
               ))}
             </div>
 
+            {search.trim() && filtered.length>0 && (
+              <p aria-live="polite" style={{color:"var(--text3)",fontSize:12,marginBottom:10}}>
+                {filtered.length} {filtered.length===1?"card":"cards"}
+              </p>
+            )}
+            {filtered.length===0 && (
+              <div style={{textAlign:"center",padding:"40px 16px",color:"var(--text2)"}}>
+                <p style={{fontSize:15,fontWeight:600,color:"var(--text)",marginBottom:6}}>No cards match “{search.trim()}”</p>
+                <p style={{fontSize:13}}>Try the bank or just the first few letters of the card name.</p>
+              </div>
+            )}
             <div style={{display:"flex",flexDirection:"column",gap:8,maxHeight:480,overflowY:"auto"}}>
               {filtered.map(card=>(
                 <button key={card.id} onClick={()=>{setSelected(card);setStep("details");}} className="hover-lift press" style={{
@@ -75,7 +89,7 @@ export function AddCard({ go, onAdd }: { go:(s:S)=>void; onAdd:(card:CreditCard)
                 }}
                   onMouseOver={e=>(e.currentTarget.style.borderColor="var(--accent)")}
                   onMouseOut={e=>(e.currentTarget.style.borderColor="var(--border2)")}>
-                  <div style={{width:52,height:34,borderRadius:8,background:card.gradient,flexShrink:0,boxShadow:"0 2px 8px rgba(0,0,0,.4)",marginTop:3}}/>
+                  <div style={{marginTop:3}}><CardThumb gradient={card.gradient}/></div>
                   <div style={{flex:1}}>
                     <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",marginBottom:3}}>
                       <p style={{color:"var(--text)",fontSize:14,fontWeight:600}}>{card.name}</p>
@@ -87,7 +101,7 @@ export function AddCard({ go, onAdd }: { go:(s:S)=>void; onAdd:(card:CreditCard)
                         <span style={{color:"var(--red)",fontSize:11,fontWeight:600}}>Discontinued for new applicants</span>
                       </div>
                     )}
-                    <p style={{color:"var(--text2)",fontSize:12,marginBottom:3}}>{card.issuer}  ${card.annualFee}/yr fee</p>
+                    <p style={{color:"var(--text2)",fontSize:12,marginBottom:3}}>{card.issuer} · ${card.annualFee}/yr fee</p>
                     <p style={{color:"var(--accent)",fontSize:12,fontWeight:600,marginBottom:6}}>{card.rewardRate}</p>
                     {(card as any).bestFor && (card as any).bestFor.slice(0,2).map((b:string,bi:number)=>(
                       <div key={bi} style={{display:"flex",alignItems:"center",gap:5,marginBottom:2}}>
@@ -116,6 +130,7 @@ export function AddCard({ go, onAdd }: { go:(s:S)=>void; onAdd:(card:CreditCard)
                 <p style={{fontWeight:600,color:"rgba(255,255,255,.5)",fontSize:12,letterSpacing:"-.01em",marginBottom:4}}>{selected.issuer}</p>
                 <NetworkBadge issuer={selected.issuer} size={20}/>
               </div>
+              <div style={{margin:"10px 0 14px"}}><CardChip width={40}/></div>
               <p style={{color:"#fff",fontSize:20,fontWeight:700,marginBottom:12}}>{selected.name}</p>
               <p style={{color:selected.accentColor,fontSize:14}}>{selected.rewardRate}</p>
               <div style={{display:"flex",gap:12,marginTop:16}}>
