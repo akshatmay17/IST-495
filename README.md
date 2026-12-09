@@ -302,20 +302,86 @@ You should see the WiseCard page with "Every card. One wallet."
   npm run dev
   ```
 
-### Step 8. Run the automated checks (optional)
+### Step 8. Run the automated tests (optional)
 
-First stop the app (Step 7), then run:
+**Quick: the unit tests only** (about 5 seconds; works while the app is
+running, in a second terminal window inside the IST-495 folder):
+
+```bash
+npm test
+```
+
+**You should see** `Test Files  4 passed (4)` and `Tests  45 passed (45)`.
+
+**Full check:** type check, code style, unit tests and a production build
+(about a minute). Stop the app first (Step 7), because the build and the
+running app share the same `.next` folder:
 
 ```bash
 npm run check
 ```
 
-This checks the code for errors, runs all 45 automated tests and builds the
-production version. It takes about a minute and should end with
-`Tests  45 passed (45)` and `Compiled successfully`. To run only the tests
-(this also works while the app is running, in a second terminal window inside
-the IST-495 folder), use `npm test`. See [Testing](#testing) for the browser
-tests.
+**You should see** `Tests  45 passed (45)` and, at the end,
+`✓ Compiled successfully`. See [Testing](#testing) for the browser tests.
+
+### Step 9. Train the credit model yourself (optional)
+
+This retrains the app's credit-score model from the raw data and proves the
+numbers in the app match it. It needs **Python 3.9 or newer**. Check with
+`python3 --version` (Mac/Linux) or `python --version` (Windows). If Python is
+missing:
+
+- **Mac or Windows:** download it from [python.org/downloads](https://www.python.org/downloads/)
+  and run the installer. On Windows, tick **"Add python.exe to PATH"** on the
+  first screen.
+- **Linux:** `sudo apt install -y python3 python3-venv`
+
+Then, in a terminal inside the **IST-495** folder (a second window is fine
+while the app runs):
+
+**a) Set up Python's packages** (once; about 1–2 minutes). This creates a
+private `.venv` folder for them, so nothing else on your computer changes.
+
+Mac or Linux:
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r ml/requirements.txt
+```
+
+Windows:
+
+```bat
+python -m venv .venv
+.venv\Scripts\activate
+pip install -r ml/requirements.txt
+```
+
+The start of your terminal line now shows `(.venv)`. In a new terminal
+later, run only the middle line again (`source .venv/bin/activate`, or
+`.venv\Scripts\activate` on Windows) before the commands below.
+
+**b) Train the model** (same on every system):
+
+```bash
+python ml/train_credit_model.py
+```
+
+It downloads the 150,000-row dataset (about 7 MB) the first time, checks
+that it is the exact same file, cleans it and trains the model. **You should
+see** `Loaded 150,000 rows. Default rate: 6.68%`, then
+`Logistic regression test AUC: 0.8435`, a table of each feature's mean, std
+and coef, and `Wrote ml/model_coefficients.json and ml/metrics.json`.
+
+**c) Check the app uses exactly this model:**
+
+```bash
+python ml/check_parity.py
+```
+
+**You should see** a line ending in `OK` for each feature and, at the end,
+`App model matches the trained model.`
 
 ### What works with and without extra setup
 
@@ -401,34 +467,17 @@ the same bands as the score, so a "Poor" score always shows "High" risk:
 | 600–649 | Poor | 8.0–13.9% |
 | 300–599 | Very Poor | over 13.9% |
 
-Reproduce it:
-
-On macOS or Linux:
+Reproduce it: follow [Step 9](#step-9-train-the-credit-model-yourself-optional)
+above. To also train XGBoost and print SHAP feature importance (on a Mac, run
+`brew install libomp` first):
 
 ```bash
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -r ml/requirements.txt
-python ml/train_credit_model.py
-python ml/check_parity.py
+pip install -r ml/requirements-xgb.txt
 ```
 
-On Windows (Command Prompt):
-
-```bat
-python -m venv .venv
-.venv\Scripts\activate
-pip install -r ml/requirements.txt
-python ml/train_credit_model.py
-python ml/check_parity.py
+```bash
+python ml/train_credit_model.py --xgb
 ```
-
-The first run downloads the dataset (about 7 MB). `train_credit_model.py`
-prints the test AUC and the exact numbers used in the app;
-`check_parity.py` confirms the app's numbers match the trained model.
-Optionally, `python ml/train_credit_model.py --xgb` also trains XGBoost and
-prints SHAP feature importance (on macOS this needs `brew install libomp`
-first).
 
 The training script also writes `ml/parity_cases.json`: scikit-learn's
 predictions for six reference profiles. The unit tests check that the browser
@@ -533,7 +582,7 @@ IST-495/
 ├── ml/                           Credit model training (Python)
 │   ├── train_credit_model.py     Download data, clean, train, evaluate, export
 │   ├── check_parity.py           Check the app's numbers match the trained model
-│   ├── requirements.txt          Python packages
+│   ├── requirements.txt          Python packages (requirements-xgb.txt: optional extras)
 │   └── *.json                    Model outputs (coefficients, metrics, test cases)
 │
 ├── supabase/schema.sql           Database tables and row-level security rules

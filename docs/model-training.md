@@ -7,13 +7,18 @@ that script prints exactly the same values.
 
 ## Reproduce it
 
+Step-by-step commands for Mac, Windows and Linux are in the README
+([Step 9](../README.md#step-9-train-the-credit-model-yourself-optional)).
+In short, inside a Python virtual environment:
+
 ```bash
-python -m venv .venv
-# macOS/Linux: source .venv/bin/activate    Windows: .venv\Scripts\activate
 pip install -r ml/requirements.txt
-python ml/train_credit_model.py          # logistic regression (about 10 seconds)
-python ml/train_credit_model.py --xgb    # plus XGBoost + SHAP (about 1 minute)
+python ml/train_credit_model.py
 ```
+
+The logistic regression trains in about 10 seconds. For the XGBoost + SHAP
+analysis (about 1 minute), install `ml/requirements-xgb.txt` instead and add
+`--xgb`.
 
 The script downloads the dataset to `ml/data/cs-training.csv` on first run and
 checks its SHA-256, so everyone trains on the same file.
