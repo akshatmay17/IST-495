@@ -1,5 +1,5 @@
 # Python packages for the credit model (ml/train_credit_model.py and
 # ml/check_parity.py). Install with: pip install -r ml/requirements.txt
 numpy>=1.26
-pandas>=2.1
+pandas>=3.1.2
 scikit-learn>=1.4
