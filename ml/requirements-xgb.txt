@@ -3,5 +3,5 @@
 #   pip install -r ml/requirements-xgb.txt
 # On macOS, XGBoost also needs OpenMP: brew install libomp
 -r requirements.txt
-xgboost>=2.0
+xgboost>=3.4.1
 shap>=0.44
