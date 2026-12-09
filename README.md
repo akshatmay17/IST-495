@@ -156,9 +156,10 @@ and everything else works normally.
 npm run dev
 ```
 
-Open **http://localhost:3000** in a browser. Click **Get started**, create
-an account (Supabase emails you a link to confirm your address), sign in and
-complete the short onboarding questions. Stop the app with **Ctrl + C**.
+Open **http://localhost:3000** in a browser. Click **Get started** and
+create an account with any email address and a password of 8+ characters
+(no confirmation email is needed: you are signed in straight away). Then
+answer the short onboarding questions. Stop the app with **Ctrl + C**.
 
 ### 5. Check that everything works (optional)
 
@@ -371,7 +372,8 @@ IST-495/
 │   └── e2e/                      Playwright browser tests (npm run test:e2e)
 ├── docs/                         Model write-up and screenshots
 ├── public/                       Icons, app manifest, landing page images
-├── .github/                      CI workflow, CodeQL, Dependabot, issue templates
+├── .github/                      CI, keep-alive ping for the demo database, CodeQL,
+│                                 Dependabot, issue templates
 ├── .env.example                  Template for .env.local (settings and keys)
 ├── next.config.js                Next.js settings and security headers
 ├── package.json                  Scripts and dependencies (package-lock.json pins versions)
@@ -397,11 +399,10 @@ IST-495/
 |---|---|
 | `npm ci` fails | Check `node -v` is 20.9 or newer. Delete `node_modules` and retry. |
 | `'npm' is not recognized` (Windows) | Install Node.js, then close and reopen Command Prompt. |
-| No confirmation email after sign-up | Check spam. The free email service allows only a few emails per hour, so wait a few minutes and try again, or use your own Supabase project. |
 | AI screens say "not configured" | Add `ANTHROPIC_API_KEY` to `.env.local` (no space after `=`), then restart `npm run dev`. |
 | AI screens say "Please sign in" | The AI features need a signed-in account. |
 | AI error mentioning the model | Set `ANTHROPIC_MODEL` in `.env.local` to a current Claude model. |
-| Sign-in says "Failed to fetch" | The shared demo database (a free Supabase project) pauses after a week without use. Ask the author to restore it, or follow [Using your own Supabase project](#using-your-own-supabase-project) (about 5 minutes). |
+| Sign-in says "Failed to fetch" | The shared demo database (a free Supabase project) can pause after a week without use; a scheduled job (`.github/workflows/keep-alive.yml`) pings it every 3 days to prevent this. If it still happens, ask the author to restore it, or follow [Using your own Supabase project](#using-your-own-supabase-project) (about 5 minutes). |
 | Port 3000 is busy | `npm run dev -- -p 3001` |
 | Python `externally-managed-environment` | Use the virtual environment commands above. |
 
