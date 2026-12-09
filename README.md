@@ -134,8 +134,16 @@ minutes.
 
 ### 3. Create the settings file
 
+On macOS or Linux:
+
 ```bash
-cp .env.example .env.local        # Windows: copy .env.example .env.local
+cp .env.example .env.local
+```
+
+On Windows (Command Prompt):
+
+```bat
+copy .env.example .env.local
 ```
 
 That's enough to run the app. **Optional:** to try the three AI features
@@ -257,14 +265,32 @@ the same bands as the score, so a "Poor" score always shows "High" risk:
 
 Reproduce it:
 
+On macOS or Linux:
+
 ```bash
-python -m venv .venv
-source .venv/bin/activate          # Windows: .venv\Scripts\activate
+python3 -m venv .venv
+source .venv/bin/activate
 pip install -r ml/requirements.txt
-python ml/train_credit_model.py    # prints the exact numbers used in the app
-python ml/check_parity.py          # confirms the app matches the trained model
-python ml/train_credit_model.py --xgb   # optional: XGBoost + SHAP
+python ml/train_credit_model.py
+python ml/check_parity.py
 ```
+
+On Windows (Command Prompt):
+
+```bat
+python -m venv .venv
+.venv\Scripts\activate
+pip install -r ml/requirements.txt
+python ml/train_credit_model.py
+python ml/check_parity.py
+```
+
+The first run downloads the dataset (about 7 MB). `train_credit_model.py`
+prints the test AUC and the exact numbers used in the app;
+`check_parity.py` confirms the app's numbers match the trained model.
+Optionally, `python ml/train_credit_model.py --xgb` also trains XGBoost and
+prints SHAP feature importance (on macOS this needs `brew install libomp`
+first).
 
 The training script also writes `ml/parity_cases.json`: scikit-learn's
 predictions for six reference profiles. The unit tests check that the browser
@@ -297,10 +323,16 @@ See [SECURITY.md](SECURITY.md) for how secrets are handled and how to report a p
 Run them yourself:
 
 ```bash
-npm test                              # unit tests
-npm run build                         # browser tests need a production build first
-npx playwright install chromium       # one-time browser download
-npm run test:e2e                      # browser tests
+npm test
+```
+
+runs the unit tests. The browser tests need a production build and a
+one-time browser download first:
+
+```bash
+npm run build
+npx playwright install chromium
+npm run test:e2e
 ```
 
 GitHub Actions runs all of this on every push.
