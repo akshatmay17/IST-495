@@ -52,7 +52,8 @@ export function AuthScreen({onAuth}:{onAuth:(user:any)=>void}) {
     try {
       if (mode === "signup") {
         if (!name) { setError("Please enter your name"); setLoading(false); return; }
-        // Sign up: Supabase creates the account and sends a verification email.
+        // Sign up: Supabase creates the account. Email confirmation is turned off in
+        // the shared demo project, so the user is signed in straight away.
         const { error } = await supabase.auth.signUp({ email, password, options: { data: { name } } });
         if (error) setError(error.message);
         else { setSuccess("Account created! Please check your email to verify, then log in."); setMode("login"); }

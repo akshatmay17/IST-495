@@ -106,46 +106,107 @@ flowchart LR
 
 ## Run it on your computer
 
-These steps were tested on fresh clones on Windows and Linux. You
-do **not** need a database or any account set up: the app connects to a
-shared demo database by default.
+This guide assumes no experience. Follow the steps in order; each one says
+exactly what to type and what you should see. It takes about 15 minutes the
+first time. You do **not** need a database or any account: the app connects
+to a shared demo database by default.
 
-### 1. Install the prerequisites (once)
+You will type commands into a **terminal**, a window where you type
+instructions instead of clicking. To run a command, type it (or copy it from
+this page with the copy icon in the top-right corner of each grey box, then
+paste it) and press **Enter**.
 
-| Tool | Version | Check with | Download |
-|---|---|---|---|
-| **Node.js** | 20.9 or newer (22 LTS recommended) | `node -v` | [nodejs.org](https://nodejs.org) (the LTS installer also installs `npm`) |
-| **Git** | any recent version | `git --version` | [git-scm.com](https://git-scm.com) |
-| *Python (optional)* | 3.9 or newer | `python3 --version` (Windows: `python --version`) | Only to retrain the credit model, see [below](#the-credit-score-model) |
+| | Open a terminal | Paste into it |
+|---|---|---|
+| **Mac** | Press **Cmd + Space**, type `Terminal`, press **Enter** | **Cmd + V** |
+| **Windows** | Press the **Windows key**, type `cmd`, press **Enter** (this opens *Command Prompt*) | **Ctrl + V** or right-click |
+| **Linux** | Press **Ctrl + Alt + T** (or open the *Terminal* app) | **Ctrl + Shift + V** |
 
-### 2. Download the code and install its packages
+On Windows, use **Command Prompt** as above, not PowerShell. (If the line in
+your window starts with `PS`, you are in PowerShell: close it and open `cmd`.)
 
-**a) Open a terminal and go to the folder where the project should live.**
-These steps use the Desktop; any folder works.
+### Step 1. Install Node.js and Git (once per computer)
 
-**macOS:** press **Cmd + Space**, type `Terminal` and press **Enter**. Then run:
+**Node.js** runs the app and **Git** downloads the code. Skip whatever you
+already have: open a terminal and run `node -v` and `git --version`. A
+version number means it is installed (Node.js must be **v20** or higher).
+
+**On a Mac**
+
+1. Go to [nodejs.org](https://nodejs.org), click the big **LTS** download
+   button, open the downloaded `.pkg` file and click **Continue** /
+   **Install** until it finishes.
+2. For Git, open Terminal and run `git --version`. If Git is missing, a
+   window offers to install the *command line developer tools*: click
+   **Install** and wait for it to finish (5–10 minutes).
+
+**On Windows**
+
+1. Go to [nodejs.org](https://nodejs.org), click the **LTS** download button,
+   open the `.msi` file and click **Next** through every screen. On the
+   screen about "Tools for Native Modules", leave the box **unticked**.
+2. Go to [git-scm.com/downloads](https://git-scm.com/downloads), choose
+   **Windows**, download the installer, open it and click **Next** through
+   every screen (the default options are fine).
+
+**On Linux** (Ubuntu/Debian; other systems are similar)
+
+```bash
+sudo apt update
+sudo apt install -y git curl
+curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.3/install.sh | bash
+```
+
+Close the terminal, open a new one, then run:
+
+```bash
+nvm install 22
+```
+
+(Installing Node.js through `nvm` gives a current version; the `nodejs`
+package in many Linux distributions is too old.)
+
+**Check:** close the terminal, open a new one, and run:
+
+```bash
+node -v
+```
+
+```bash
+git --version
+```
+
+You should see something like `v22.x.x` (any version from v20 up is fine)
+and `git version 2.x.x`. If you see "not recognized" or "command not found",
+restart the computer and try again.
+
+### Step 2. Go to your Desktop
+
+The project will be downloaded into a folder on your Desktop.
+
+**Mac or Linux:**
 
 ```bash
 cd ~/Desktop
 ```
 
-**Windows:** press the **Windows key**, type `cmd` and press **Enter** to open
-Command Prompt. Then run:
+**Windows:**
 
 ```bat
 cd %USERPROFILE%\Desktop
 ```
 
-(If that says the path can't be found, your Desktop is synced by OneDrive:
-run `cd %USERPROFILE%\OneDrive\Desktop` instead.)
+If Windows says *"The system cannot find the path specified"*, your Desktop
+is in OneDrive; run this instead:
 
-**Linux:** open your Terminal app (**Ctrl + Alt + T** on most systems). Then run:
-
-```bash
-cd ~/Desktop
+```bat
+cd %USERPROFILE%\OneDrive\Desktop
 ```
 
-**b) Download the code and install its packages** (the same on every system):
+### Step 3. Download the code and install it
+
+Run these three commands (the same on every system). You can paste all three
+at once; if the last one doesn't start by itself, press **Enter** again.
 
 ```bash
 git clone https://github.com/akshatmay17/IST-495.git
@@ -153,64 +214,108 @@ cd IST-495
 npm ci
 ```
 
-This creates an **IST-495** folder on your Desktop.
+- `git clone` downloads the project into a new **IST-495** folder.
+- `cd IST-495` moves the terminal into that folder.
+- `npm ci` installs the exact package versions the project needs (listed in
+  `package-lock.json`). It takes 1–2 minutes.
 
-`npm ci` installs the exact package versions recorded in
-`package-lock.json`, so everyone gets the same dependencies. It takes 1–2
-minutes.
+**You should see** a line like `added 443 packages` and then the normal
+prompt again. Yellow `npm warn` and `npm notice` lines are normal and can be
+ignored. If you see the word **`ERR!`**, check
+[Troubleshooting](#troubleshooting).
 
-### 3. Create the settings file
+### Step 4. Create the settings file
 
-On macOS or Linux:
+**Mac or Linux:**
 
 ```bash
 cp .env.example .env.local
 ```
 
-On Windows (Command Prompt):
+**Windows:**
 
 ```bat
 copy .env.example .env.local
 ```
 
-That's enough to run the app. **Optional:** to try the three AI features
-(Advisor chat, the Credit screen's AI tab, Opportunities), open `.env.local`
-in a text editor and paste an Anthropic API key after the `=` (no spaces):
+This copies the example settings into the file the app reads. It prints
+nothing on Mac and Linux and `1 file(s) copied.` on Windows. No changes to the
+file are needed to run the app.
 
-```ini
-ANTHROPIC_API_KEY=sk-ant-...
-```
+**Optional, for the three AI features** (Advisor chat, the Credit screen's
+AI Insights, Opportunities): you need an Anthropic API key from
+[console.anthropic.com](https://console.anthropic.com). Open the settings
+file with one of these commands:
 
-Keys are available at [console.anthropic.com](https://console.anthropic.com).
-Without a key, those three screens show "The AI service is not configured"
-and everything else works normally.
+| Mac | Windows | Linux |
+|---|---|---|
+| `open -e .env.local` | `notepad .env.local` | `nano .env.local` |
 
-### 4. Start the app
+Find the line `ANTHROPIC_API_KEY=`, paste your key right after the `=` with
+no spaces, and save the file (in `nano`: **Ctrl + O**, **Enter**, then
+**Ctrl + X**). Without a key, those three screens say "The AI service is not
+configured" and everything else works normally.
+
+### Step 5. Start the app
 
 ```bash
 npm run dev
 ```
 
-Open **http://localhost:3000** in a browser. Click **Get started** and
-create an account with any email address and a password of 8+ characters
-(no confirmation email is needed: you are signed in straight away). Then
-answer the short onboarding questions. Stop the app with **Ctrl + C** in the
-terminal (**Control + C** on a Mac).
+**You should see** `✓ Ready in` followed by a few seconds. The app is now
+running. **Leave this terminal window open** while you use the app: closing
+it stops the app.
 
-### 5. Check that everything works (optional)
+Open a web browser (Chrome, Safari, Edge or Firefox) and go to:
+
+**http://localhost:3000**
+
+You should see the WiseCard page with "Every card. One wallet."
+
+### Step 6. Create an account and use the app
+
+1. Click **Get started**, then **Sign up**.
+2. Enter a name, **any** email address and a password of at least 8
+   characters. No confirmation email is sent: you are signed in straight away.
+3. Answer the short onboarding questions (income, spending, goals).
+4. You land on the **Overview**. Try **Cards → Add card** and search for
+   `amex blue`, or open **Credit** and move the sliders.
+
+### Step 7. Stop the app, and start it again later
+
+- **Stop:** click the terminal window and press **Ctrl + C** (on a Mac:
+  **Control + C**, not Cmd).
+- **Start again later:** do *not* download it again. Open a terminal, go to
+  the project folder and start it:
+
+  Mac or Linux:
+
+  ```bash
+  cd ~/Desktop/IST-495
+  npm run dev
+  ```
+
+  Windows:
+
+  ```bat
+  cd %USERPROFILE%\Desktop\IST-495
+  npm run dev
+  ```
+
+### Step 8. Run the automated checks (optional)
+
+First stop the app (Step 7), then run:
 
 ```bash
 npm run check
 ```
 
-This runs the TypeScript type check, the linter, all 45 unit tests and a
-production build. It should finish with **45 passed** and **Compiled
-successfully**. See [Testing](#testing) for the browser tests.
-
-Stop the app first (**Ctrl + C**), because the build and the running app
-share the same `.next` folder. To keep the app running instead, open a second
-terminal window, go to the **IST-495** folder as in step 2a (for example
-`cd ~/Desktop/IST-495`) and run `npm test`, which runs only the unit tests.
+This checks the code for errors, runs all 45 automated tests and builds the
+production version. It takes about a minute and should end with
+`Tests  45 passed (45)` and `Compiled successfully`. To run only the tests
+(this also works while the app is running, in a second terminal window inside
+the IST-495 folder), use `npm test`. See [Testing](#testing) for the browser
+tests.
 
 ### What works with and without extra setup
 
@@ -218,7 +323,7 @@ terminal window, go to the **IST-495** folder as in step 2a (for example
 |---|---|---|
 | Sign-up, sign-in, wallet, rewards, insights, goals, travel, tools | Yes | — |
 | Credit score model, factor impacts, what-if scenarios | Yes (runs in the browser) | — |
-| AI Advisor, Credit AI tab, Opportunities | No | `ANTHROPIC_API_KEY` in `.env.local` |
+| AI Advisor, Credit AI Insights, Opportunities | No | `ANTHROPIC_API_KEY` in `.env.local` (Step 4) |
 | Delete account | No | `SUPABASE_SERVICE_ROLE_KEY` (only with your own Supabase project) |
 
 ### Environment variables
@@ -462,8 +567,12 @@ IST-495/
 
 | Problem | Fix |
 |---|---|
-| `npm ci` fails | Check `node -v` is 20.9 or newer. Delete `node_modules` and retry. |
-| `'npm' is not recognized` (Windows) | Install Node.js, then close and reopen Command Prompt. |
+| `'node'`, `'npm'` or `'git'` is not recognized / command not found | It isn't installed yet, or the terminal was opened before installing. Do Step 1, then close and reopen the terminal (restart the computer if it still happens). |
+| `npm.ps1 cannot be loaded because running scripts is disabled` (Windows) | You are in PowerShell. Close it and open **Command Prompt** (Windows key → `cmd`). |
+| `destination path 'IST-495' already exists` | You already downloaded it. Skip Step 3's `git clone` and run `cd IST-495`, then `npm ci`. Or delete the old folder and download again. |
+| `npm ci` fails with `ERR!` | Check `node -v` shows v20 or higher. Delete the `node_modules` folder inside IST-495 and run `npm ci` again. |
+| `xcrun: error: invalid active developer path` (Mac) | Run `xcode-select --install`, click **Install**, then try again. |
+| The browser says "This site can't be reached" at localhost:3000 | The app isn't running. Go back to the terminal and run `npm run dev` (Step 5), and keep that window open. |
 | AI screens say "not configured" | Add `ANTHROPIC_API_KEY` to `.env.local` (no space after `=`), then restart `npm run dev`. |
 | AI screens say "Please sign in" | The AI features need a signed-in account. |
 | AI error mentioning the model | Set `ANTHROPIC_MODEL` in `.env.local` to a current Claude model. |
