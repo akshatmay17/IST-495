@@ -1,3 +1,16 @@
+// lib/creditModel.ts -- the credit score model that runs in the browser.
+//
+// Where it is used:
+//   - components/screens/CreditOptimizer.tsx (the Credit screen: live score,
+//     factor bars and what-if scenarios)
+//   - app/api/credit-analyze/route.ts (the server recalculates the score
+//     before asking Claude to explain it)
+//   - tests/unit/creditModel.test.ts (checks it matches scikit-learn exactly)
+//
+// How the numbers get here: ml/train_credit_model.py trains the model in
+// Python and prints the means, standard deviations and coefficients; they
+// are pasted into FEATURE_STATS and MODEL_INTERCEPT below.
+
 /* ── ML Scoring Engine ──────────────────────────────────────────────
    Real logistic regression trained on the "Give Me Some Credit" dataset
    (Kaggle, 150,000 consumer records, 10 features). Train/test split:
@@ -5,6 +18,11 @@
    Coefficients below are the actual fitted weights (StandardScaler-
    normalized), not estimates. See docs/model-training.md and
    ml/train_credit_model.py for the full pipeline (cleaning, feature engineering, SHAP analysis). ── */
+// For each input: its mean and standard deviation in the training data (used
+// to standardize the input, exactly like scikit-learn's StandardScaler) and
+// the weight ("coef") the logistic regression learned for it.
+// A positive coef means a higher value raises the risk of default (e.g.
+// utilization); a negative one lowers it (e.g. age, income).
 export const FEATURE_STATS = {
   utilization: { mean: 0.3201, std: 0.3521, coef: 0.8158 },
   age:         { mean: 52.315, std: 14.7586, coef: -0.2269 },
@@ -17,6 +35,7 @@ export const FEATURE_STATS = {
   late60:      { mean: 0.0849, std: 0.5687, coef: 0.1187 },
   dependents:  { mean: 0.7362, std: 1.1076, coef: 0.0723 },
 };
+// The model's starting log-odds before any input is added (the bias term).
 export const MODEL_INTERCEPT = -3.1815;
 
 /** The ten inputs the model uses, in the app's units. */
@@ -42,10 +61,15 @@ export type CreditInputs = {
  * isn't public). The 0.4 power spreads out the low-risk range.
  */
 export function scoreProfile(pr: CreditInputs): { score: number; risk: number } {
+  // Standardize one input ((value - mean) / std) and multiply by its weight.
+  // This is that feature's contribution to the log-odds.
   const z = (val: number, key: keyof typeof FEATURE_STATS) => {
     const s = FEATURE_STATS[key];
     return ((val - s.mean) / s.std) * s.coef;
   };
+  // Log-odds = intercept + sum of every feature's contribution.
+  // Extreme values are capped (Math.min) the same way the training data was
+  // cleaned, so one silly input can't dominate the result.
   let logOdds = MODEL_INTERCEPT;
   logOdds += z(Math.min(pr.utilization, 3), "utilization");
   logOdds += z(pr.age, "age");
@@ -58,7 +82,11 @@ export function scoreProfile(pr: CreditInputs): { score: number; risk: number } 
   logOdds += z(Math.min(pr.late60, 10), "late60");
   logOdds += z(pr.dependents, "dependents");
 
+  // The sigmoid turns log-odds into a probability between 0 and 1: the chance
+  // this borrower is 90+ days late within two years.
   const risk = 1 / (1 + Math.exp(-logOdds));
+  // Map the probability onto the familiar 300-850 range: risk 0 -> 850,
+  // risk 1 -> 300. Clamped so rounding can never leave that range.
   const score = Math.max(300, Math.min(850, Math.round(850 - 550 * Math.pow(risk, 0.4))));
   return { score, risk };
 }
@@ -74,6 +102,8 @@ export const SCORE_BANDS = [
 
 /** Default probability that maps to a given score (inverse of scoreProfile's mapping). */
 export function riskAtScore(score: number): number {
+  // Solve score = 850 - 550 * risk^0.4 for risk. The clamp keeps scores above
+  // 850 or below 300 from producing NaN.
   return Math.pow(Math.max(0, Math.min(550, 850 - score)) / 550, 1 / 0.4);
 }
 
@@ -83,6 +113,7 @@ export function riskAtScore(score: number): number {
  * the training data's average default rate (6.7%) lands in "Fair".
  */
 export function riskLevelFor(risk: number): string {
+  // The first (best) band whose risk ceiling this risk fits under.
   const band = SCORE_BANDS.find((b) => risk <= riskAtScore(b.min)) ?? SCORE_BANDS[SCORE_BANDS.length - 1];
   return band.risk;
 }
@@ -97,8 +128,10 @@ export type FactorImpact = { feature: string; impact: number; value: string };
  * SHAP analysis in ml/train_credit_model.py --xgb).
  */
 export function featureImpacts(pr: CreditInputs): FactorImpact[] {
+  // A typical borrower used as the reference point for every comparison.
   const baseline: CreditInputs = { utilization: 0.3, age: 45, late30: 0, late60: 0, late90: 0, debtRatio: 0.35, income: 6000, openLoans: 8, realEstate: 1, dependents: 1 };
   const baseScore = scoreProfile(baseline).score;
+  // [label shown in the app, input key, how to display the user's value]
   const pairs: [string, keyof CreditInputs, (v: number) => string][] = [
     ["Credit utilization", "utilization", v => `${(v * 100).toFixed(0)}%`],
     ["90+ days late", "late90", v => `${v}`],
@@ -113,9 +146,12 @@ export function featureImpacts(pr: CreditInputs): FactorImpact[] {
   ];
   const features: FactorImpact[] = pairs.map(([label, key, fmt]) => ({
     feature: label,
+    // Points this one value costs (positive) or adds (negative) compared with
+    // the typical borrower.
     impact: baseScore - scoreProfile({ ...baseline, [key]: pr[key] }).score,
     value: fmt(pr[key]),
   }));
+  // Biggest effect first, whether it helps or hurts.
   return features.sort((a, b) => Math.abs(b.impact) - Math.abs(a.impact));
 }
 
@@ -124,16 +160,20 @@ export type Scenario = { label: string; current: number; improved: number; gain:
 /** Counterfactual "what if" scenarios that raise the score, best gain first (max 6). */
 export function whatIfScenarios(p: CreditInputs, score: number): Scenario[] {
   const scenarios: Scenario[] = [];
+  // Score a changed copy of the profile and record how much it would gain.
   const add = (label: string, changed: CreditInputs) => {
     const ns = scoreProfile(changed).score;
     scenarios.push({ label, current: score, improved: ns, gain: ns - score });
   };
+  // Only suggest changes that apply to this person, e.g. there is no point
+  // suggesting "lower utilization to 30%" to someone already at 10%.
   if (p.utilization > 0.3) add("Reduce utilization to 30%", { ...p, utilization: 0.3 });
   if (p.utilization > 0.1) add("Drop utilization to 10%", { ...p, utilization: 0.1 });
   if (p.late90 > 0) add("Clear 90-day late payments", { ...p, late90: 0 });
   if (p.late30 > 0 || p.late60 > 0 || p.late90 > 0) add("Clear ALL late payments", { ...p, late30: 0, late60: 0, late90: 0 });
   if (p.debtRatio > 0.35) add("Lower debt ratio to 30%", { ...p, debtRatio: 0.3 });
   if (p.income < 8000) add("Increase income by 30%", { ...p, income: p.income * 1.3 });
+  // Everything the user can realistically control, improved at once.
   const bestScore = scoreProfile({ ...p, utilization: 0.1, late30: 0, late60: 0, late90: 0, debtRatio: 0.2 }).score;
   if (bestScore > score + 20) {
     scenarios.push({ label: "Best achievable profile", current: score, improved: bestScore, gain: bestScore - score });

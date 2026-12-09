@@ -1,9 +1,22 @@
+// lib/data.ts -- the app's built-in reference data (no database needed):
+//   TRANSFER_PROGRAMS  airline and hotel partners for each points program (Travel screen)
+//   CARD_DB            the catalog of 50+ US credit cards (Add Card, Optimizer, Compare...)
+//   SAMPLE_BILLS       example shared bills for the Split screen
+//   QCHIPS             suggested questions shown in the Advisor chat
+//   bestCardFor()      picks the user's best card for a kind of purchase
+//
+// The card details were checked by hand against issuers' public pages in
+// 2026. Offers change often, so the app labels them as a snapshot.
+
 import { f } from "@/lib/format";
 import type { Bill, CreditCard, Goal, UserProfile } from "@/lib/types";
 
 /* ============================================================
    TRANSFER PARTNERS -- real airline/hotel transfer data
    ============================================================ */
+// Each entry: the program, the card issuer it belongs to, a short tip, and
+// its airline and hotel partners. ratio = how points convert, e.g. "1:1"
+// means 1,000 card points become 1,000 airline miles.
 export const TRANSFER_PROGRAMS = [
   {
     id:"chase", name:"Chase Ultimate Rewards", issuer:"Chase", color:"#2563EB",
@@ -98,6 +111,17 @@ export const issuerToProgram = (issuer:string) => TRANSFER_PROGRAMS.find(p=>p.is
 /* ============================================================
    CARD DATABASE -- 50+ real US cards
    ============================================================ */
+// Each card has:
+//   id           short stable id, stored with the user's card as dbId
+//   name/issuer  display name and bank
+//   apr          interest rate range as published by the issuer
+//   gradient     the colors used for the card's artwork in the app
+//   rewardRate   earning rates, comma-separated ("4x Dining, 4x Groceries");
+//                bestCardFor() and the Optimizer read the numbers from this text
+//   annualFee    in US dollars
+//   signupBonus, bestFor, keyBenefits, bestPlaces, notGoodFor
+//                the details shown on the Add Card screen
+//   category     "travel", "cashback", ... used by the search filter chips
 export const CARD_DB = [
   {
     id:"csr", name:"Sapphire Reserve", issuer:"Chase", apr:"22.49%-29.49% Variable",
@@ -575,12 +599,15 @@ export const CARD_DB = [
 /* ============================================================
    SAMPLE DATA
    ============================================================ */
+// Example data so the Split screen isn't empty on first use. `emoji` holds an
+// icon name for components/ui.tsx (the field name is from an earlier version).
 export const SAMPLE_BILLS: Bill[] = [
   { id:1, name:"Nobu Restaurant", emoji:"dining", amount:247, people:["You","Sarah","Mike","Priya"], date:"Today", done:false, card:"Your Card", pts:988 },
   { id:2, name:"Airbnb Miami Beach", emoji:"travel", amount:840, people:["You","James","Leila"], date:"Yesterday", done:false, card:"Your Card", pts:2520 },
   { id:3, name:"Whole Foods Run", emoji:"groceries", amount:120, people:["You","Roommate"], date:"May 10", done:true, card:"Your Card", pts:480 },
 ];
 
+// One-tap example questions in the Advisor chat.
 export const QCHIPS = ["Which card for groceries?","Best card for dining?","How to reach 750 score?","Should I apply for Amex Gold?","Best use of my Chase points?","Which card for Amazon?"];
 
 /**
@@ -589,12 +616,17 @@ export const QCHIPS = ["Which card for groceries?","Best card for dining?","How 
  * and picks the highest multiplier whose text matches a keyword.
  */
 export function bestCardFor(cards: CreditCard[], keywords: string[]): { name: string; rate: string } {
+  // Start with "base rewards" on the first card and replace it whenever a card
+  // earns a higher multiplier for a matching category.
   let best = { name: cards[0]?.name || "your card", rate: "base rewards", mult: 0 };
   for (const c of cards) {
+    // Prefer the catalog's current reward text over the copy saved with the card.
     const db = CARD_DB.find((d) => d.id === c.dbId);
     for (const seg of (db?.rewardRate || c.rewardRate || "").split(",").map((s) => s.trim())) {
       const lower = seg.toLowerCase();
+      // Skip rates that don't mention this kind of purchase (e.g. "dining").
       if (!keywords.some((k) => lower.includes(k))) continue;
+      // Read the number before "x" or "%": "4x dining" -> 4, "3% groceries" -> 3.
       const mult = parseFloat(lower.match(/(\d+(?:\.\d+)?)\s*(x|%)/)?.[1] || "0");
       if (mult > best.mult) best = { name: c.name, rate: seg, mult };
     }

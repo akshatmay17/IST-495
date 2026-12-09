@@ -1,4 +1,13 @@
 "use client";
+
+// components/screens/Home.tsx -- the Overview screen, the first screen after
+// sign-in. It shows: a greeting, the estimated credit score, total
+// utilization and points, a "today" tip, the best card for dining and
+// travel, a swipeable wallet of the user's cards, a spending breakdown and
+// upcoming payments.
+//
+// Props (from app/page.tsx): profile, cards, go (navigate), dataLoaded
+// (false while data is loading) and onUpdateCard (quick balance edits).
 import { useState, useRef } from "react";
 import { Icon } from "@/components/ui";
 import { bestCardFor, CARD_DB } from "@/lib/data";
@@ -9,18 +18,24 @@ import type { CreditCard, S, UserProfile } from "@/lib/types";
    HOME SCREEN
    ============================================================ */
 export function Home({ profile, cards, go, dataLoaded, onUpdateCard }: { profile:UserProfile; cards:CreditCard[]; go:(s:S)=>void; dataLoaded?:boolean; onUpdateCard?:(id:string,balance:number,points:number)=>void }) {
+  // Totals across every card. Utilization = total balance / total limit, the
+  // number that matters most for a credit score (see lib/creditModel.ts).
   const totalBal = cards.reduce((s,c) => s+c.balance, 0);
   const totalLim = cards.reduce((s,c) => s+c.limit, 0);
   const totalPts = cards.reduce((s,c) => s+c.points, 0);
   const util = totalLim > 0 ? Math.round(totalBal/totalLim*100) : 0;
+  // "Good morning / afternoon / evening" from the device's clock.
   const hour = new Date().getHours();
   const greeting = hour<12?"Good morning":hour<17?"Good afternoon":"Good evening";
+  // Wallet carousel state: which card is in front, how far it is being
+  // dragged right now (pixels) and whether a drag is in progress.
   const [activeCard, setActiveCard] = useState(0);
   const [dragX, setDragX] = useState(0);
   const [dragging, setDragging] = useState(false);
   const startX = useRef(0);
   const trackRef = useRef<HTMLDivElement>(null);
 
+  // While the user's data loads, show grey placeholder blocks.
   if (!dataLoaded) return (
     <div className="screen desktop-content" style={{padding:"60px 40px"}}>
       <div style={{height:28,width:200}} className="skeleton-shimmer"/><br/>
@@ -30,11 +45,14 @@ export function Home({ profile, cards, go, dataLoaded, onUpdateCard }: { profile
   );
 
   const utilColor = util<30?"var(--green)":util<50?"var(--amber)":"var(--red)";
+  // The profile stores a range such as "740-799 (Very Good)"; show its first number.
   const score = profile.creditScore?.split(/[-–+ ]/)[0]||"740";
+  // The card currently in front of the carousel, and its utilization.
   const ac = cards[activeCard] || cards[0];
   const acUtil = ac ? (ac.limit > 0 ? Math.round(ac.balance/ac.limit*100) : 0) : 0;
   const acUtilColor = acUtil<30?"var(--green)":acUtil<50?"var(--amber)":"var(--red)";
 
+  // Fallback colors per issuer for cards saved without their own gradient.
   const cardDesigns: Record<string,{bg:string;network:string;accent:string}> = {
     "Amex":{bg:"linear-gradient(135deg,#006FCF 0%,#004A8F 40%,#003170 100%)",network:"AMEX",accent:"#006FCF"},
     "Chase":{bg:"linear-gradient(135deg,#1a1f3a 0%,#0c1629 50%,#1a2744 100%)",network:"VISA",accent:"#1a1f3a"},
@@ -48,10 +66,12 @@ export function Home({ profile, cards, go, dataLoaded, onUpdateCard }: { profile
   const getDesign = (issuer:string) => cardDesigns[issuer] || {bg:"linear-gradient(135deg,#1E293B,#0F172A)",network:"VISA",accent:"#1E293B"};
 
   // Swipe handlers
+  // Swipe: pointer events work for mouse, touch and pen alike.
   const onPointerDown = (e:React.PointerEvent) => { startX.current = e.clientX; setDragging(true); };
   const onPointerMove = (e:React.PointerEvent) => { if (!dragging) return; setDragX(e.clientX - startX.current); };
   const onPointerUp = () => {
     setDragging(false);
+    // A drag of more than 50px moves to the next or previous card.
     if (dragX < -50 && activeCard < cards.length - 1) setActiveCard(activeCard + 1);
     else if (dragX > 50 && activeCard > 0) setActiveCard(activeCard - 1);
     setDragX(0);

@@ -1,4 +1,12 @@
 "use client";
+
+// components/screens/Travel.tsx -- travel rewards. Three tabs:
+//   0. Points: which card to use for each kind of travel purchase,
+//      highlighting the cards the user owns;
+//   1. Book Travel: example high-value redemptions (cents per point);
+//   2. Transfers: for each points program (Chase, Amex, Capital One,
+//      Citi...), the airlines and hotels its points can move to, and at
+//      what ratio (data in lib/data.ts TRANSFER_PROGRAMS).
 import { useState } from "react";
 import { Icon, PageHead } from "@/components/ui";
 import { issuerToProgram, TRANSFER_PROGRAMS } from "@/lib/data";
@@ -9,13 +17,17 @@ import type { CreditCard } from "@/lib/types";
    TRAVEL SCREEN
    ============================================================ */
 export function Travel({ cards }: { cards:CreditCard[] }) {
+  // Selected tab, selected program, and airlines vs hotels.
   const [tab, setTab] = useState(0);
   const [selProgram, setSelProgram] = useState<string|null>(null);
   const [selPartnerType, setSelPartnerType] = useState<"airlines"|"hotels">("airlines");
   const totalPts = cards.reduce((s,c)=>s+c.points,0);
 
   // Which programs the user actually has, based on their cards
+  // The points programs the user can use, from the issuers of their cards
+  // (Set removes duplicates when two cards share an issuer).
   const ownedPrograms = Array.from(new Set(cards.map(c=>c.issuer))).map(i=>issuerToProgram(i)).filter(Boolean) as typeof TRANSFER_PROGRAMS;
+  // The program to show: the one picked, else the user's first, else the first overall.
   const activeProgram = TRANSFER_PROGRAMS.find(p=>p.id===selProgram) || ownedPrograms[0] || TRANSFER_PROGRAMS[0];
 
   return (

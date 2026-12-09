@@ -1,3 +1,14 @@
+// tests/unit/creditModel.test.ts -- tests for the credit model in
+// lib/creditModel.ts.
+// The most important test is the first: ml/parity_cases.json holds
+// scikit-learn's predictions for six reference profiles (written by
+// ml/train_credit_model.py), and the TypeScript model must give the same
+// default probability for each one. This proves the app runs the trained
+// model correctly. The other tests check sensible behavior: scores stay in
+// 300-850, more utilization or late payments never raise the score, risk
+// labels agree with score bands, and what-if scenarios only suggest helpful
+// changes. Run with: npm test
+
 import { describe, expect, it } from "vitest";
 import cases from "@/ml/parity_cases.json";
 import { featureImpacts, riskAtScore, riskLevelFor, SCORE_BANDS, scoreProfile, whatIfScenarios, type CreditInputs } from "@/lib/creditModel";

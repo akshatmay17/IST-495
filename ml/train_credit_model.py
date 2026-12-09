@@ -1,3 +1,11 @@
+# ml/train_credit_model.py -- see the docstring below. Steps, in order:
+#   1. load   download the Kaggle data (once) and verify its checksum
+#   2. clean  fix placeholder codes and extreme outliers
+#   3. train  80/20 split, fill missing values, standardize, fit the model,
+#             report test AUC, and write the numbers the app uses
+#   4. write reference predictions the app's unit tests compare against
+#   5. optional (--xgb): a stronger XGBoost model + SHAP feature importance
+
 """
 WiseCard credit-score model: reproducible training script.
 
@@ -38,9 +46,13 @@ DATA_URL = (
     "https://raw.githubusercontent.com/jalajthanaki/credit-risk-modelling/"
     "master/data/cs-training.csv"
 )
+# Fingerprint of the exact data file used, so anyone re-running this can
+# tell whether they have the same data (and therefore the same numbers).
 DATA_SHA256 = "1bd46da486a5708c58c7b01a034fae2a13b327f6f7b62ea7ba4fe3b5824b24ac"
+# Fixed random seed: the split and the models come out identical every run.
 RANDOM_STATE = 42
 
+# The label: 1 if the borrower was 90+ days late within two years.
 TARGET = "SeriousDlqin2yrs"
 LATE_COLS = [
     "NumberOfTime30-59DaysPastDueNotWorse",
@@ -69,6 +81,7 @@ def load_data() -> pd.DataFrame:
         DATA_PATH.parent.mkdir(parents=True, exist_ok=True)
         print(f"Downloading dataset to {DATA_PATH} ...")
         urllib.request.urlretrieve(DATA_URL, DATA_PATH)
+    # Compare the file's fingerprint with the expected one.
     digest = hashlib.sha256(DATA_PATH.read_bytes()).hexdigest()
     if digest != DATA_SHA256:
         print(f"WARNING: dataset checksum {digest[:12]}... differs from the expected file; "
@@ -80,6 +93,8 @@ def load_data() -> pd.DataFrame:
 def clean(df: pd.DataFrame) -> pd.DataFrame:
     df = df.copy()
     # One impossible row: age 0
+    # Each fix below is applied before the train/test split. They only use
+    # fixed rules or the column's own distribution, not the target label.
     df = df[df["age"] > 0]
     # 96 and 98 in the late-payment columns are placeholder codes, not counts.
     # Replace them with the largest real count seen in that column (13 / 11 / 17).
@@ -101,6 +116,8 @@ def impute(train: pd.DataFrame, test: pd.DataFrame):
     for col in ["MonthlyIncome", "NumberOfDependents"]:
         med = train[col].median()
         for part in (train, test):
+            # Remember which values were missing (these flags are not used by the
+            # app's model, which only uses the ten features in FEATURES).
             part[col + "_was_missing"] = part[col].isna().astype(int)
             part[col] = part[col].fillna(med)
     return train, test
@@ -117,12 +134,20 @@ def main() -> int:
     print("Missing values:\n" + raw.isna().sum()[lambda s: s > 0].to_string())
 
     df = clean(raw)
+    # 80% to train, 20% held back for testing. stratify keeps the default rate
+    # (about 6.7%) the same in both parts.
     train, test = train_test_split(df, test_size=0.2, stratify=df[TARGET], random_state=RANDOM_STATE)
     train, test = impute(train, test)
 
     cols = list(FEATURES)
+    # StandardScaler learns each feature's mean and standard deviation from the
+    # training data; the model is then fitted on the standardized values. The
+    # app repeats exactly this calculation (FEATURE_STATS in lib/creditModel.ts).
     scaler = StandardScaler().fit(train[cols])
     model = LogisticRegression(max_iter=1000).fit(scaler.transform(train[cols]), train[TARGET])
+    # AUC on data the model never saw: the chance that a randomly chosen
+    # defaulter is ranked riskier than a randomly chosen non-defaulter
+    # (0.5 = guessing, 1.0 = perfect). This model scores about 0.84.
     auc = roc_auc_score(test[TARGET], model.predict_proba(scaler.transform(test[cols]))[:, 1])
 
     print(f"\nLogistic regression test AUC: {auc:.4f}")
@@ -161,8 +186,9 @@ def main() -> int:
 # ------------------------------------------- 4. Reference predictions for tests
 def write_parity_cases(scaler, model, cols) -> None:
     """Save sklearn's predictions for a few profiles. The JavaScript unit
-    tests (tests/creditModel.test.ts) check that the browser model gives
+    tests (tests/unit/creditModel.test.ts) check that the browser model gives
     the same default probability for each one."""
+    # Six varied example borrowers, from very safe to very risky.
     profiles = [
         # utilization, age, late30, debtRatio, income, openLoans, late90, realEstate, late60, dependents
         [0.05, 55, 0, 0.20, 9000, 10, 0, 1, 0, 0],
@@ -185,6 +211,8 @@ def train_xgb_and_shap(train: pd.DataFrame, test: pd.DataFrame) -> dict:
     import shap
     from xgboost import XGBClassifier
 
+    # Extra features that help a tree model find interactions, e.g. late
+    # payments combined with high utilization.
     def engineer(d: pd.DataFrame) -> pd.DataFrame:
         d = d.copy()
         d["TotalDelinquencies"] = d[LATE_COLS].sum(axis=1)
@@ -201,6 +229,8 @@ def train_xgb_and_shap(train: pd.DataFrame, test: pd.DataFrame) -> dict:
     print(f"\nXGBoost test AUC: {auc:.4f}")
 
     sample = Xte.sample(5000, random_state=RANDOM_STATE)
+    # SHAP values: how much each feature pushed each prediction up or down. The
+    # average size per feature ranks which features matter most overall.
     sv = shap.TreeExplainer(xgb).shap_values(sample)
     imp = pd.Series(np.abs(sv).mean(axis=0), index=sample.columns)
     share = (imp / imp.sum()).sort_values(ascending=False)

@@ -1,4 +1,10 @@
 "use client";
+
+// components/screens/Chat.tsx -- the AI Advisor chat.
+// Each question is sent to POST /api/chat together with a system prompt that
+// describes the user's profile and cards, so the advice is about their own
+// wallet. The server forwards it to Claude, which may search the web for
+// current offers; answers that used search are marked in the chat.
 import { useState, useEffect, useRef, useCallback } from "react";
 import { Icon } from "@/components/ui";
 import { QCHIPS } from "@/lib/data";
@@ -7,14 +13,18 @@ import type { CreditCard, Msg, S, UserProfile } from "@/lib/types";
 import { authFetch } from "@/lib/supabase";
 
 export function Chat({ cards, profile, go }: { cards:CreditCard[]; profile:UserProfile; go:(s:S)=>void }) {
+  // The conversation, starting with a welcome message.
   const [msgs, setMsgs] = useState<Msg[]>([
     {role:"ai",text:`Hi ${profile.name||"there"}! I'm your WiseCard AI advisor. I know your complete profile -- your cards, balances, spending habits, and goals. I can help you with: which card to use anywhere, how to maximize rewards and cashback, improving your credit score, paying off debt faster, applying for new cards, using any feature in the app, or any financial question. I can also search the web for current bonus offers and APRs if those have changed. What would you like to know?`,id:0},
   ]);
+  // val: the text box; busy: waiting for an answer; nextId: ids for new bubbles.
   const [val, setVal] = useState("");
   const [busy, setBusy] = useState(false);
   const [nextId, setNextId] = useState(1);
   const endRef = useRef<HTMLDivElement>(null);
+  // Scroll to the newest message whenever one is added.
   useEffect(()=>{endRef.current?.scrollIntoView({behavior:"smooth"});},[msgs,busy]);
+  // Send one question: show it immediately, call the API, then show the answer.
   const send = useCallback(async (text:string)=>{
     if(!text.trim()||busy) return;
     const uid=nextId;
@@ -25,6 +35,7 @@ export function Chat({ cards, profile, go }: { cards:CreditCard[]; profile:UserP
       const totalBal=cards.reduce((s,c)=>s+c.balance,0);
       const totalLim=cards.reduce((s,c)=>s+c.limit,0);
       const util=totalLim>0?Math.round(totalBal/totalLim*100):0;
+      // Instructions for Claude plus a snapshot of the user's profile and cards.
       const systemPrompt = `You are the AI financial advisor inside WiseCard. Respond like a knowledgeable human advisor -- natural, clear, and appropriately detailed.
 
 RULES:
@@ -68,6 +79,7 @@ ${cards.map(c=>`- ${c.name} (${c.issuer}): Balance $${c.balance}, Limit $${c.lim
 
 PORTFOLIO: ${f(totalPts)} total points worth ~$${f(Math.round(totalPts*0.015))} | Utilization: ${util}%`;
 
+      // authFetch attaches the sign-in token (lib/supabase.ts).
       const response = await authFetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },

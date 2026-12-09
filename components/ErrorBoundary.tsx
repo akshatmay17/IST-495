@@ -1,4 +1,10 @@
 "use client";
+
+// components/ErrorBoundary.tsx -- a safety net around the whole app (used in
+// app/layout.tsx). If any component throws an error while rendering, React
+// calls getDerivedStateFromError and this shows a "Something went wrong"
+// screen with a Refresh button instead of a blank white page.
+// Error boundaries must be class components; React has no hook for this.
 import { Component, type ReactNode } from "react";
 
 /* ============================================================
@@ -6,6 +12,8 @@ import { Component, type ReactNode } from "react";
    ============================================================ */
 export class ErrorBoundary extends Component<{ children: ReactNode }, { hasError: boolean; error: unknown }> {
   constructor(props:any) { super(props); this.state = {hasError:false,error:null}; }
+  // Called by React when a child throws: remember the error and switch to the
+  // fallback screen on the next render.
   static getDerivedStateFromError(error:any) { return {hasError:true,error}; }
   render() {
     if(this.state.hasError) {
@@ -24,6 +32,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { hasError
         </div>
       );
     }
+    // No error: render the app normally.
     return this.props.children;
   }
 }

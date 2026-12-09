@@ -1,4 +1,11 @@
 "use client";
+
+// components/screens/Goals.tsx -- savings goals plus ways to earn toward them.
+// Users create goals (title, target, due date), log progress, and see how
+// much they need to save per month. A job finder lists real job, freelance
+// and gig platforms (search links, filtered by student / employed /
+// unemployed) and estimates how many months sooner a job would reach a goal.
+// Goals are saved through the handlers passed from app/page.tsx.
 import { useState } from "react";
 import { Icon } from "@/components/ui";
 import { f, pct } from "@/lib/format";
@@ -8,17 +15,21 @@ import type { Goal, UserProfile } from "@/lib/types";
    GOALS SCREEN
    ============================================================ */
 export function Goals({ goals, onAdd, onUpdateProgress, onDelete, profile }: { goals:Goal[]; onAdd:(g:Omit<Goal,"id">)=>void; onUpdateProgress:(id:string,current:number)=>void; onDelete:(id:string)=>void; profile:UserProfile }) {
+  // New-goal form state.
   const [add, setAdd] = useState(false);
   const [title, setTitle] = useState(""); const [target, setTarget] = useState(""); const [due, setDue] = useState(""); const [emoji, setEmoji] = useState("🎯");
   const [expanded, setExpanded] = useState<string|null>(null);
+  // Job finder state: the user's situation, university, and the type filter.
   const [jobStatus, setJobStatus] = useState<"student"|"employed"|"unemployed"|"">("");
   const [university, setUniversity] = useState("");
   const [showSetup, setShowSetup] = useState(false);
   const [jobFilter, setJobFilter] = useState("all");
+  // Which goal's "add progress" box is open, and the amount typed into it.
   const [updateId, setUpdateId] = useState<string|null>(null);
   const [updateAmt, setUpdateAmt] = useState("");
 
   // University career portals
+  // Career sites for a few universities; "Other" is the fallback.
   const uniPortals: Record<string,{name:string;careers:string;handshake:string;studentJobs:string}> = {
     "Penn State University":{name:"Penn State",careers:"https://psu.wd1.myworkdayjobs.com/PSU_Staff",handshake:"https://app.joinhandshake.com/stu/postings?page=1&per_page=25&sort_direction=desc&sort_column=default&school_id=693",studentJobs:"https://studentaffairs.psu.edu/involvement-student-life/employment"},
     "University of Pittsburgh":{name:"Pitt",careers:"https://www.join.pitt.edu",handshake:"https://app.joinhandshake.com/stu/postings?school_id=694",studentJobs:"https://www.studentaffairs.pitt.edu/student-employment"},
@@ -31,6 +42,8 @@ export function Goals({ goals, onAdd, onUpdateProgress, onDelete, profile }: { g
   const location = "State College, PA";
 
   // Job categories with real search links
+  // The job list: links that open a pre-filled search on each platform, with a
+  // typical pay range and hours, so the screen never shows invented listings.
   const getJobs = () => {
     const base = jobStatus === "student" ? [
       {title:"On-Campus Student Worker",company:uniData.name,type:"on-campus",pay:"$10–15/hr",payLow:10,payHigh:15,hours:"10–20 hrs/week",tags:["On-campus","Student","Flexible schedule"],link:uniData.studentJobs,source:"University Portal",verified:true,desc:"Library, dining, recreation, IT help desk, and research assistant positions. Flexible around class schedules."},
@@ -89,6 +102,8 @@ export function Goals({ goals, onAdd, onUpdateProgress, onDelete, profile }: { g
   const filteredJobs = jobFilter === "all" ? allJobs : allJobs.filter(j => j.type === jobFilter);
 
   // Calculate goal impact for a job
+  // How a job changes a goal: monthly earnings (4.33 weeks per month), months
+  // needed with that income, and how much earlier the goal would be reached.
   const calcImpact = (goal:Goal, payLow:number, hoursPerWeek:number) => {
     const monthlyEarning = payLow * hoursPerWeek * 4.33;
     const remaining = goal.target - goal.current;

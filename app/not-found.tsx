@@ -1,3 +1,6 @@
+// app/not-found.tsx -- the 404 page Next.js shows for any URL that doesn't
+// exist. Styles are inline because the app stylesheet isn't loaded here.
+
 import Link from "next/link";
 
 export default function NotFound() {
@@ -23,6 +26,7 @@ export default function NotFound() {
         <p style={{color:"#718096", fontSize:15, maxWidth:320, lineHeight:1.6, margin:"0 0 32px"}}>
           The page you're looking for doesn't exist or has been moved.
         </p>
+        {/* next/link navigates within the app without a full page reload. */}
         <Link href="/" style={{
           background:"#2563EB", color:"white", border:"none", borderRadius:10,
           padding:"13px 28px", fontSize:15, fontWeight:600, cursor:"pointer",

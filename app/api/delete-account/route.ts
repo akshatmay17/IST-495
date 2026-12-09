@@ -1,3 +1,10 @@
+// app/api/delete-account/route.ts -- permanently deletes the signed-in user's
+// account and all of their data.
+//
+// URL: POST /api/delete-account   Called by: components/screens/Privacy.tsx
+// (after the user types a confirmation). Needs SUPABASE_SERVICE_ROLE_KEY,
+// the admin key, which exists only on the server.
+
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { SUPABASE_URL } from '@/lib/supabase'
@@ -21,6 +28,7 @@ export async function POST(req: NextRequest) {
       console.error('SUPABASE_SERVICE_ROLE_KEY is not set -- add it to .env.local (see README)')
       return NextResponse.json({ error: 'Account management is not configured on this server.' }, { status: 500 })
     }
+    // An admin client, created per request and never stored.
     const admin = createClient(SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY, {
       auth: { persistSession: false, autoRefreshToken: false },
     })

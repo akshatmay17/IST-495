@@ -1,4 +1,12 @@
 "use client";
+
+// components/screens/AIRecommender.tsx -- the Optimizer screen ("which cards
+// should I have?"). The user sets monthly spending per category; every card
+// in the catalog is scored by its estimated yearly value for that spending:
+//   net value = rewards earned + value of perks - annual fee
+// Then it shows the user's own cards ranked, the best cards they don't have,
+// and the best three-card combination. All calculation happens in the
+// browser; no AI call is made here.
 import { useState, useCallback } from "react";
 import { Icon, PageHead } from "@/components/ui";
 import { CARD_DB } from "@/lib/data";
@@ -11,6 +19,7 @@ import type { CreditCard, S, UserProfile } from "@/lib/types";
    2. "Which card should I USE right now?" -- based on purchase
    ============================================================ */
 export function AIRecommender({go, cards, profile}:{go:(s:S)=>void; cards:CreditCard[]; profile:UserProfile}) {
+  // Monthly dollars per category (editable with the sliders).
   const [monthlySpend, setMonthlySpend] = useState({dining:400,groceries:500,travel:200,gas:150,shopping:300,other:200});
   const [showCalc, setShowCalc] = useState(false);
   
@@ -52,6 +61,8 @@ export function AIRecommender({go, cards, profile}:{go:(s:S)=>void; cards:Credit
     }
     
     // Calculate annual rewards per category
+    // Assumed value of one point: 1 cent for cash back and miles, 1.5 cents for
+    // transferable points (a common, conservative valuation).
     const pointValue = card.cashback === "Cash Back" ? 0.01 : card.cashback === "Miles" ? 0.01 : 0.015;
     let totalRewards = 0;
     Object.entries(monthlySpend).forEach(([cat, spend]) => {
@@ -66,6 +77,7 @@ export function AIRecommender({go, cards, profile}:{go:(s:S)=>void; cards:Credit
   }, [monthlySpend]);
   
   // Rank all cards by net value
+  // Every catalog card with its value, sorted best first, flagged if owned.
   const rankings = CARD_DB.map(card => ({
     card,
     value: calcCardValue(card),

@@ -1,4 +1,17 @@
 // @ts-check
+// next.config.js -- Next.js settings.
+// Most of this file sets HTTP security headers sent with every page:
+//   Content-Security-Policy  which sources scripts, styles, images and
+//                            network requests may come from (blocks most
+//                            cross-site scripting attacks)
+//   Strict-Transport-Security  browsers must always use HTTPS
+//   X-Frame-Options DENY     the app can't be embedded in another site
+//                            (prevents clickjacking)
+//   X-Content-Type-Options   browsers must not guess file types
+//   Referrer-Policy, Permissions-Policy  share less, allow fewer features
+// withSentryConfig at the bottom adds optional error tracking; it does
+// nothing unless Sentry is configured.
+
 const { withSentryConfig } = require("@sentry/nextjs/config");
 
 const isDev = process.env.NODE_ENV !== "production";

@@ -1,4 +1,9 @@
 "use client";
+
+// components/screens/Referral.tsx -- a referral code the user can copy and
+// share. The code is generated in the browser for display; a referral
+// rewards program is not connected yet.
+
 import { useState } from "react";
 import { EmptyState, Icon, PageHead, showToast } from "@/components/ui";
 import type { S } from "@/lib/types";
@@ -9,6 +14,7 @@ import type { S } from "@/lib/types";
 export function Referral({ go }: { go:(s:S)=>void }) {
   const [copied,setCopied]=useState(false);
   const [code]=useState("WISE"+Math.random().toString(36).slice(2,7).toUpperCase());
+  // Copy the code to the clipboard and show "Copied" for 2 seconds.
   const copy=()=>{navigator.clipboard.writeText(code).then(()=>{setCopied(true);setTimeout(()=>setCopied(false),2000);showToast("Referral code copied!");});};
   return (
     <div className="screen desktop-content screen-enter">

@@ -1,3 +1,15 @@
+// app/api/credit-analyze/route.ts -- server endpoint for the Credit screen's
+// "AI analysis" tab.
+//
+// URL: POST /api/credit-analyze   Called by: components/screens/CreditOptimizer.tsx
+// Body: { profile: { utilization, age, late30, late60, late90, debtRatio,
+//                    income, openLoans, realEstate, dependents } }
+// Returns: { summary, recommendations[], insights[], three_month_plan }
+//
+// Flow: check sign-in and rate limit -> validate the profile -> score it with
+// lib/creditModel.ts -> ask Claude to explain the result and suggest a plan
+// -> return Claude's answer as JSON.
+
 import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { featureImpacts, riskLevelFor, scoreProfile } from '@/lib/creditModel'
@@ -11,6 +23,7 @@ const LIMIT = { limit: 10, windowSec: 60 }
 // Only the raw profile is accepted. The score, risk and factors are
 // recomputed here with the same model the browser uses, so the prompt
 // never contains numbers or text supplied by the client.
+// Whole numbers 0-100, used for counts such as late payments.
 const count = z.number().int().min(0).max(100)
 const CreditBody = z.object({
   profile: z.object({
@@ -25,6 +38,9 @@ const CreditBody = z.object({
 })
 
 // The SHAP-derived model knowledge baked into the prompt
+// System prompt: tells Claude what the model learned (from the training and
+// SHAP analysis in ml/) so its advice matches the model, and requires a plain
+// JSON reply so the screen can display it in sections.
 const MODEL_KNOWLEDGE = `You are WiseCard's Credit Score Optimizer AI. The score you are explaining comes from a logistic regression trained on the Kaggle "Give Me Some Credit" dataset (150,000 consumer records, 10 features, test AUC 0.84). The training pipeline is in ml/train_credit_model.py. A stronger XGBoost model trained on the same data (test AUC 0.87) was used with SHAP to study which features matter most.
 
 MODEL FINDINGS (from the trained models):
@@ -61,10 +77,13 @@ export async function POST(req: NextRequest) {
     const parsed = await parseBody(req, CreditBody)
     if ('response' in parsed) return parsed.response
     const { profile } = parsed.data
+    // Score the profile on the server with the exact same model as the browser.
     const { score, risk: defaultProb } = scoreProfile(profile)
     const riskLevel = riskLevelFor(defaultProb)
     const factors = featureImpacts(profile)
 
+    // The request for Claude: the profile, the model's output, each factor's
+    // impact in points, and the JSON structure to answer with.
     const userPrompt = `Analyze this credit profile and provide personalized recommendations:
 
 PROFILE:
@@ -106,6 +125,7 @@ Respond with this exact JSON structure:
   "three_month_plan": "a concise 3-month action plan prioritized by impact"
 }`
 
+    // Ask Claude. No web search here: everything it needs is in the prompt.
     const response = await fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
       headers: {
@@ -128,6 +148,7 @@ Respond with this exact JSON structure:
       return NextResponse.json({ error: 'AI service error' }, { status: 500 })
     }
 
+    // Join the text blocks of Claude's reply into one string.
     const text = Array.isArray(data.content)
       ? data.content.filter((b: any) => b.type === 'text').map((b: any) => b.text).join('')
       : ''
@@ -144,6 +165,8 @@ Respond with this exact JSON structure:
       }
       const parsed = JSON.parse(clean)
       return NextResponse.json(parsed)
+    // Claude occasionally adds text around the JSON despite the instructions.
+    // Instead of failing, show what it said in the summary with generic next steps.
     } catch (parseErr) {
       // Fallback: generate a structured response from the raw text
       return NextResponse.json({

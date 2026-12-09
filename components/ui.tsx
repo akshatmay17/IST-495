@@ -1,4 +1,16 @@
 "use client";
+
+// components/ui.tsx -- small UI building blocks shared by all screens:
+//   Icon            line icons drawn as inline SVG, chosen by name
+//   NetworkBadge    the payment network mark on card artwork
+//   showToast /
+//   ToastContainer  pop-up notifications ("Card added")
+//   Skeleton        grey placeholder shown while data loads
+//   EmptyState      the message shown when a list is empty
+//   Bar             a thin progress bar
+//   Toggle          an iOS-style on/off switch
+//   PageHead        a screen's large title with an optional Back link
+//   useScrollReveal fades sections in as they scroll into view
 import { useState, useEffect } from "react";
 import { cardNetwork, pct } from "@/lib/format";
 import type { Toast, ToastType } from "@/lib/types";
@@ -7,6 +19,9 @@ import type { Toast, ToastType } from "@/lib/types";
    ICON SYSTEM -- clean, minimal line icons (replaces emoji)
    Apple-style: thin stroke, rounded caps, monochrome, inherits color
    ============================================================ */
+// Usage: <Icon name="card" size={18}/>. Icons use stroke="currentColor", so
+// they take the text color of whatever they sit in. Unknown names fall back
+// to a plain circle.
 export function Icon({ name, size=18, color="currentColor", strokeWidth=1.5 }: { name:string; size?:number; color?:string; strokeWidth?:number }) {
   const p = { width:size, height:size, viewBox:"0 0 24 24", fill:"none" as const, style:{stroke:color}, strokeWidth, strokeLinecap:"round" as const, strokeLinejoin:"round" as const };
   switch(name) {
@@ -75,6 +90,8 @@ export function Icon({ name, size=18, color="currentColor", strokeWidth=1.5 }: {
   }
 }
 
+// Visa, Mastercard, Amex or Discover mark, picked from the card's issuer
+// (see cardNetwork() in lib/format.ts).
 export function NetworkBadge({ issuer, size=22 }: { issuer:string; size?:number }) {
   const network = cardNetwork(issuer);
   if (network === "Visa") return (
@@ -105,6 +122,9 @@ export function NetworkBadge({ issuer, size=22 }: { issuer:string; size?:number 
 /* ============================================================
    TOAST NOTIFICATION SYSTEM
    ============================================================ */
+// How toasts work: ToastContainer (rendered once in app/page.tsx) puts its
+// "add a toast" function into this module-level variable when it mounts.
+// Any file can then call showToast("Saved") without passing props around.
 let _showToast: ((msg: string, type?: ToastType) => void) | null = null;
 export const showToast = (msg: string, type: ToastType = "success") => { _showToast?.(msg, type); };
 
@@ -112,6 +132,7 @@ export function ToastContainer() {
   const [toasts, setToasts] = useState<Toast[]>([]);
   useEffect(() => {
     _showToast = (msg, type = "success") => {
+      // Each toast gets a random id and removes itself after 3.5 seconds.
       const id = Math.random().toString(36).slice(2);
       setToasts(p => [...p, { id, message: msg, type }]);
       setTimeout(() => setToasts(p => p.filter(t => t.id !== id)), 3500);
@@ -140,12 +161,14 @@ export function ToastContainer() {
 /* ============================================================
    SKELETON LOADER
    ============================================================ */
+// A pulsing grey block of the given width, height and corner radius.
 export function Skeleton({ w="100%", h=16, r=6 }: { w?: string|number; h?: number; r?: number }) {
   return <div style={{width:w,height:h,borderRadius:r,background:"var(--border2)",animation:"pulse 1.5s ease-in-out infinite"}} />;
 }
 /* ============================================================
    EMPTY STATE
    ============================================================ */
+// Icon, title, a sentence of help and an optional button (e.g. "Add a card").
 export function EmptyState({ icon, title, sub, action, onAction }: { icon:string; title:string; sub:string; action?:string; onAction?:()=>void }) {
   return (
     <div style={{display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",padding:"60px 24px",textAlign:"center",gap:12}}>
@@ -162,10 +185,12 @@ export function EmptyState({ icon, title, sub, action, onAction }: { icon:string
 /* ============================================================
    SHARED ATOMS
    ============================================================ */
+// Progress bar filled to v / max (pct() caps it at 100%).
 export function Bar({ v, max, color="var(--accent)", h=5 }: { v:number; max:number; color?:string; h?:number }) {
   return <div className="track" style={{height:h}}><div className="fill" style={{width:`${pct(v,max)}%`, background:color, height:h}}/></div>;
 }
 
+// On/off switch. The look comes from .toggle-track in lib/styles.ts.
 export function Toggle({ on, set }: { on:boolean; set:()=>void }) {
   return (
     <button onClick={set} className={`toggle-track press ${on?"on":""}`}>
@@ -174,6 +199,8 @@ export function Toggle({ on, set }: { on:boolean; set:()=>void }) {
   );
 }
 
+// Large title at the top of a screen. `right` is an optional element such as
+// a button; `back` shows a "< Back" link that calls it.
 export function PageHead({ title, sub, right, back }: { title:string; sub?:string; right?:React.ReactNode; back?:()=>void }) {
   return (
     <div className="px" style={{paddingTop:56,paddingBottom:24}}>

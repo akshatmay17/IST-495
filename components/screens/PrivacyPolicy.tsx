@@ -1,4 +1,8 @@
 "use client";
+
+// components/screens/PrivacyPolicy.tsx -- the privacy policy, written as a list
+// of sections ({ title, body paragraphs }) and rendered in order.
+
 import { Icon, PageHead } from "@/components/ui";
 import type { S } from "@/lib/types";
 

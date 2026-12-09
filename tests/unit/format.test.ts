@@ -1,3 +1,6 @@
+// tests/unit/format.test.ts -- unit tests for the helpers in lib/format.ts.
+// Run with: npm test
+
 import { describe, expect, it } from "vitest";
 import { aprMidpoint, cardNetwork, daysUntil, pct } from "@/lib/format";
 

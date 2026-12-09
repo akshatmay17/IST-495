@@ -1,4 +1,11 @@
 "use client";
+
+// components/screens/Split.tsx -- splitting a shared bill with friends.
+// This screen is a demonstration with example data: a sample $247 dinner and
+// example names, plus the sample bills in lib/data.ts (SAMPLE_BILLS). It shows
+// the per-person amount and the points earned on the user's card. Real bill
+// tracking and payment requests are future work.
+
 import { useState } from "react";
 import { Icon, PageHead } from "@/components/ui";
 import { SAMPLE_BILLS } from "@/lib/data";
@@ -6,10 +13,12 @@ import { f } from "@/lib/format";
 import type { CreditCard } from "@/lib/types";
 
 export function Split({ cards }: { cards:CreditCard[] }) {
+  // popup: the example bill card is shown; sel: friends selected; tab: list tab.
   const [popup, setPopup] = useState(true);
   const [sel, setSel] = useState<string[]>([]);
   const [tab, setTab] = useState(0);
   const PEOPLE = ["Sarah","Mike","Priya","James","Leila","Omar"];
+  // Per-person share: the bill divided by the friends selected plus you.
   const pp = sel.length>0 ? (247/(sel.length+1)).toFixed(2) : "--";
   return (
     <div className="screen desktop-content screen-enter">

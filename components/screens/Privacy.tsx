@@ -1,4 +1,14 @@
 "use client";
+
+// components/screens/Privacy.tsx -- Privacy & Security. Lets the user:
+//   - change their password (Supabase updateUser);
+//   - turn auto sign-out after 15 minutes of inactivity on or off;
+//   - download all of their data as JSON or readable text (done entirely in
+//     the browser from the data already loaded; nothing is sent anywhere);
+//   - permanently delete their account (POST /api/delete-account).
+// The data-sharing switches are saved preferences only; WiseCard does not
+// collect usage analytics.
+
 import { useState } from "react";
 import { Icon, PageHead, showToast, Toggle } from "@/components/ui";
 import { supabase } from "@/lib/supabase";
@@ -10,10 +20,13 @@ import type { Asset, CardApplication, CreditCard, Goal, S, Txn, UserProfile } fr
 export function Privacy({ go, profile, cards, goals, assets, txns, cardApplications, autoLogoutEnabled, setAutoLogoutEnabled }: { go:(s:S)=>void; profile:UserProfile; cards:CreditCard[]; goals:Goal[]; assets:Asset[]; txns:Txn[]; cardApplications:CardApplication[]; autoLogoutEnabled:boolean; setAutoLogoutEnabled:(v:boolean)=>void }) {
   const [dataSharing,setDataSharing]=useState(false);
   const [analytics,setAnalytics]=useState(true);
+  // Delete-account dialog state.
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [deleteLoading, setDeleteLoading] = useState(false);
   const [deleteError, setDeleteError] = useState("");
 
+  // Ask the server to delete the account. The request carries the sign-in token;
+  // the server deletes only the account that token belongs to.
   const deleteAccount = async () => {
     setDeleteLoading(true); setDeleteError("");
     try {
@@ -32,6 +45,7 @@ export function Privacy({ go, profile, cards, goals, assets, txns, cardApplicati
       setDeleteLoading(false);
     }
   };
+  // Change-password form state.
   const [showPwForm, setShowPwForm] = useState(false);
   const [newPw, setNewPw] = useState("");
   const [confirmPw, setConfirmPw] = useState("");
@@ -39,6 +53,8 @@ export function Privacy({ go, profile, cards, goals, assets, txns, cardApplicati
   const [pwError, setPwError] = useState("");
   const [pwStrength, setPwStrength] = useState(0);
 
+  // Strength meter, 0-4: one point each for 8+ characters, an uppercase
+  // letter, a digit and a symbol.
   const calcPwStrength = (pw: string) => {
     let s = 0;
     if (pw.length >= 8) s++;
@@ -48,6 +64,7 @@ export function Privacy({ go, profile, cards, goals, assets, txns, cardApplicati
     setPwStrength(s);
   };
 
+  // Check length and confirmation locally, then ask Supabase to update it.
   const changePassword = async () => {
     setPwError("");
     if (newPw.length < 8) { setPwError("Password must be at least 8 characters"); return; }
@@ -62,6 +79,8 @@ export function Privacy({ go, profile, cards, goals, assets, txns, cardApplicati
 
   const [showExportFormats, setShowExportFormats] = useState(false);
 
+  // Save text as a file: wrap it in a Blob, create a temporary link to it and
+  // click the link. URL.revokeObjectURL frees the memory afterwards.
   const triggerDownload = (content: string, filename: string, mime: string) => {
     const blob = new Blob([content], { type: mime });
     const url = URL.createObjectURL(blob);
@@ -71,6 +90,7 @@ export function Privacy({ go, profile, cards, goals, assets, txns, cardApplicati
     URL.revokeObjectURL(url);
   };
 
+  // Export everything as structured JSON (machine-readable).
   const downloadAsJSON = () => {
     const exportData = {
       exportedAt: new Date().toISOString(),
@@ -83,6 +103,7 @@ export function Privacy({ go, profile, cards, goals, assets, txns, cardApplicati
     setShowExportFormats(false);
   };
 
+  // Export everything as a plain-text report (human-readable).
   const downloadAsText = () => {
     const date = new Date().toLocaleDateString("en-US",{year:"numeric",month:"long",day:"numeric"});
     const lines: string[] = [];

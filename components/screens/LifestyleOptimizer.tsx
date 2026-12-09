@@ -1,4 +1,15 @@
 "use client";
+
+// components/screens/LifestyleOptimizer.tsx -- an experimental "lifestyle"
+// screen with two tools:
+//   0. Price comparator: compares a product across stores and the rewards a
+//      card would earn. Prices are SIMULATED from a small built-in table with
+//      a little random variation; there is no live shopping data yet.
+//   1. Habit savings calculator: what a daily/weekly habit (e.g. coffee out)
+//      costs per month, year and 5 years, and what that money would grow to
+//      if invested.
+// This screen is not linked from the main navigation; it is kept for future
+// work (see "Project status" in the README).
 import { useState } from "react";
 import { Icon, PageHead } from "@/components/ui";
 import type { CreditCard, S, UserProfile } from "@/lib/types";
@@ -12,6 +23,7 @@ export function LifestyleOptimizer({go, cards, profile}:{go:(s:S)=>void; cards:C
   const [priceResults, setPriceResults] = useState<{store:string;price:number;link:string;card:string;cardEarning:number;finalCost:number;badge:string;color:string;gradient:string}[]>([]);
   const [searched, setSearched] = useState(false);
 
+  // Per store: a price multiplier relative to the base price, plus colors.
   const STORE_DATA: Record<string, {baseMultiplier:number; gradient:string; color:string; cardId:string}> = {
     "Amazon":       {baseMultiplier:1.00, gradient:"linear-gradient(135deg,#1A0A00,#7A3A00)", color:"#FB923C", cardId:"apple"},
     "Best Buy":     {baseMultiplier:1.05, gradient:"linear-gradient(135deg,#00001A,#00008B)", color:"#60A5FA", cardId:"cfu"},
@@ -23,6 +35,7 @@ export function LifestyleOptimizer({go, cards, profile}:{go:(s:S)=>void; cards:C
     "Newegg":       {baseMultiplier:0.93, gradient:"linear-gradient(135deg,#1A0800,#5A1800)", color:"#FB923C", cardId:"cfu"},
   };
 
+  // Approximate base prices for a few common products (simulation only).
   const PRODUCT_PRICES: Record<string, number> = {
     "headphone": 249, "headphones": 249, "airpods": 179, "sony headphones": 349,
     "bose headphones": 299, "iphone": 999, "samsung": 799, "laptop": 1299,
@@ -32,6 +45,8 @@ export function LifestyleOptimizer({go, cards, profile}:{go:(s:S)=>void; cards:C
     "coffee maker": 89, "air fryer": 99, "vacuum": 299, "blender": 79,
   };
 
+  // Build the simulated comparison. setTimeout imitates a network delay so the
+  // loading state is visible.
   const findPrice = (query: string) => {
     if (!query.trim()) return;
     setComparing(true);
@@ -91,6 +106,8 @@ export function LifestyleOptimizer({go, cards, profile}:{go:(s:S)=>void; cards:C
     {name:"Streaming services", cost:"60", home:"15", freq:"monthly" as const},
   ];
 
+  // Habit calculator: the difference between buying out and making at home,
+  // scaled to a daily amount and then to months and years.
   const calculateSavings = () => {
     const spend = parseFloat(habitCost) || 0;
     const home = parseFloat(homeCost) || 0;
@@ -105,6 +122,8 @@ export function LifestyleOptimizer({go, cards, profile}:{go:(s:S)=>void; cards:C
     const threeYr = yr * 3;
     const fiveYr = yr * 5;
     // Compound interest at 7% (S&P 500 avg)
+    // Future value of saving `yr` every year for 5 years at a 7% yearly return
+    // (annuity formula: P * ((1 + r)^n - 1) / r).
     const withInv = Math.round(yr * ((Math.pow(1.07, 5) - 1) / 0.07));
     setSavings({
       daily: Math.round(dailySaving * 100) / 100,

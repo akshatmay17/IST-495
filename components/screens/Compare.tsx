@@ -1,4 +1,9 @@
 "use client";
+
+// components/screens/Compare.tsx -- compare two cards side by side: fees,
+// rewards, APR, bonus and estimated yearly value for a chosen monthly spend,
+// plus what each card is best and worst for. Either card can be one the user
+// owns or any card from the catalog.
 import { useState } from "react";
 import { PageHead } from "@/components/ui";
 import { CARD_DB } from "@/lib/data";
@@ -8,6 +13,8 @@ import type { CreditCard, S } from "@/lib/types";
    COMPARE CARDS SCREEN
    ============================================================ */
 export function Compare({ go, cards }: { go:(s:S)=>void; cards:CreditCard[] }) {
+  // The user's cards first, then every catalog card they don't own, converted
+  // to the same shape so both lists can be compared the same way.
   const allCards = [...cards,...CARD_DB.filter(d=>!cards.find(c=>c.dbId===d.id)).map(d=>({
     id:d.id,dbId:d.id,name:d.name,issuer:d.issuer,gradient:d.gradient,accentColor:d.accentColor,
     balance:0,limit:0,minPayment:0,dueDate:"",points:0,apr:d.apr||"",
@@ -15,6 +22,7 @@ export function Compare({ go, cards }: { go:(s:S)=>void; cards:CreditCard[] }) {
     offers:[],cashback:d.cashback,category:d.category,
     signupBonus:d.signupBonus,bestFor:d.bestFor,keyBenefits:d.keyBenefits,bestPlaces:d.bestPlaces,notGoodFor:d.notGoodFor,
   }))];
+  // The two cards being compared (by catalog id) and the monthly spend slider.
   const [a,setA]=useState(allCards[0]?.dbId||"");
   const [b,setB]=useState(allCards[1]?.dbId||"");
   const [monthlySpend, setMonthlySpend] = useState(2000);
@@ -36,6 +44,7 @@ export function Compare({ go, cards }: { go:(s:S)=>void; cards:CreditCard[] }) {
     return { annualRewards: Math.round(annualRewards), netValue: Math.round(netValue), roi: c.annualFee > 0 ? ((annualRewards + c.perksValue - c.annualFee) / c.annualFee * 100).toFixed(0) : "∞" };
   };
 
+  // Comparison table rows: [label, value for a card, which side wins].
   const rows:[string,(c:any)=>string,(a:any,b:any)=>string][]=[
     ["Annual Fee",c=>`$${c.annualFee}`,(a,b)=>a.annualFee<b.annualFee?"a":a.annualFee>b.annualFee?"b":"tie"],
     ["Perks Value",c=>`$${c.perksValue}/yr`,(a,b)=>a.perksValue>b.perksValue?"a":a.perksValue<b.perksValue?"b":"tie"],

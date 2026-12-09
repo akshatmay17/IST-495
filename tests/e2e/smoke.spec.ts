@@ -1,3 +1,11 @@
+// tests/e2e/smoke.spec.ts -- browser tests (Playwright) against a production
+// build, on a desktop and a mobile screen size. They open the real pages
+// and check: the landing page loads without errors or Content Security
+// Policy violations, the sign-in screen opens, unknown URLs show the 404
+// page, security headers are sent, and every protected API route refuses
+// requests without sign-in.
+// Run with: npm run build, then npm run test:e2e
+
 import { expect, test } from "@playwright/test";
 
 test.describe("public pages", () => {

@@ -1,7 +1,10 @@
+// components/CardArt.tsx -- card artwork pieces used on the Add Card screen.
+
 // A small, realistic card face: the card's own colors, a light sheen and an
 // EMV chip. Drawn in CSS so it stays sharp at any size and carries no
 // issuer artwork or logos.
 
+// The gold EMV chip: a rounded gradient with three thin lines for the contacts.
 export function CardChip({ width }: { width: number }) {
   return (
     <span
@@ -24,6 +27,8 @@ export function CardChip({ width }: { width: number }) {
   );
 }
 
+// A small card in the standard credit card proportions (85.6 x 54 mm, ratio
+// 1.586) with a diagonal light sheen and a chip.
 export function CardThumb({ gradient, width = 64 }: { gradient: string; width?: number }) {
   return (
     <div

@@ -1,3 +1,12 @@
+// lib/styles.ts -- the app's design system, written as CSS inside JavaScript
+// strings. app/page.tsx inserts BASE_CSS into the page once.
+//
+// How theming works: every color, font, radius and spacing value is a CSS
+// variable (e.g. --bg, --text, --accent). LIGHT_CSS and DARK_CSS give those
+// variables their values; BASE_CSS applies the light set to :root and the
+// dark set when <html> has the "dark" class. Components only ever use
+// var(--name), so switching themes is a single class change.
+
 /* ============================================================
    DESIGN SYSTEM -- v5 "Apple"
    Quiet, material, precise. Neutral grays, one blue accent used only
@@ -5,6 +14,8 @@
    system type (SF Pro on Apple devices, Inter elsewhere), calm motion.
    ============================================================ */
 
+// Values that are the same in both themes: fonts, motion curves, corner
+// radii and the spacing scale.
 const SHARED = `
   --sans:      -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Helvetica Neue", "Segoe UI", Arial, sans-serif;
   --display:   -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "Helvetica Neue", "Segoe UI", Arial, sans-serif;
@@ -21,6 +32,7 @@ const SHARED = `
   --elev-0: none;
 `;
 
+// Dark theme colors (true black background, like iOS dark mode).
 export const DARK_CSS = `
   ${SHARED}
   --bg:        #000000;
@@ -50,6 +62,7 @@ export const DARK_CSS = `
   --elev-3: 0 24px 60px rgba(0,0,0,.6);
 `;
 
+// Light theme colors (soft gray background with white tiles).
 export const LIGHT_CSS = `
   ${SHARED}
   --bg:        #F5F5F7;
@@ -79,6 +92,8 @@ export const LIGHT_CSS = `
   --elev-3: 0 20px 56px rgba(0,0,0,.12);
 `;
 
+// Global rules and reusable classes (.btn-gold, .field, .card-surface,
+// .toggle-track, responsive layout breakpoints, animations).
 export const BASE_CSS = `
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 

@@ -1,3 +1,10 @@
+// app/api/forgot-password/route.ts -- sends a password-reset email.
+//
+// URL: POST /api/forgot-password   Called by: components/screens/AuthScreen.tsx
+// Body: { email }   Returns: { success: true } (always, see below)
+// This route works without sign-in (the user has forgotten their password),
+// so it is rate-limited by email address and by IP address instead.
+
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { z } from 'zod'
@@ -5,6 +12,7 @@ import { SUPABASE_ANON_KEY, SUPABASE_URL } from '@/lib/supabase'
 import { clientIp, rateLimit, tooManyRequests } from '@/lib/server/rateLimit'
 import { parseBody } from '@/lib/server/validate'
 
+// Trim and lower-case the address, then require a valid email format.
 const Body = z.object({ email: z.string().trim().toLowerCase().email().max(254) })
 
 const WINDOW = 15 * 60 // 15 minutes

@@ -1,4 +1,11 @@
 "use client";
+
+// components/screens/Analytics.tsx -- the Insights screen (spending).
+// The user logs purchases ("Log purchase"); this screen then shows total
+// spending for the chosen period with the change from the period before, a
+// daily spending chart with hover details, a category breakdown bar, the
+// purchase list and a simple next-month prediction. Before any purchases are
+// logged, the onboarding spending estimates are shown and labelled as such.
 import { useState, useRef } from "react";
 import { Icon } from "@/components/ui";
 import { localDateKey, money, pct } from "@/lib/format";
@@ -12,6 +19,7 @@ import type { CreditCard, S, Txn, UserProfile } from "@/lib/types";
    SPENDING ANALYTICS SCREEN
    ============================================================ */
 export function Analytics({ go, cards, profile, txns, onAddTxn, onDeleteTxn }: { go:(s:S)=>void; cards:CreditCard[]; profile:UserProfile; txns:Txn[]; onAddTxn:(cat:string,amount:number,desc:string,card:string,date:string)=>void; onDeleteTxn:(id:string)=>void }) {
+  // Spending categories with their label, icon and chart color.
   const CATS = [
     {label:"Dining",key:"dining",color:"#FF9500",icon:"dining"},
     {label:"Groceries",key:"groceries",color:"#34C759",icon:"groceries"},
@@ -20,8 +28,10 @@ export function Analytics({ go, cards, profile, txns, onAddTxn, onDeleteTxn }: {
     {label:"Shopping",key:"shopping",color:"#FF2D55",icon:"shopping"},
     {label:"Other",key:"other",color:"#8E8E93",icon:"other"},
   ];
+  // "Log purchase" form state: amount, description, category and card.
   const [showAdd, setShowAdd] = useState(false);
   const [amt, setAmt] = useState(""); const [desc, setDesc] = useState(""); const [cat, setCat] = useState("dining"); const [card, setCard] = useState(cards[0]?.name||"");
+  // Selected category filter, chosen period, and chart hover position.
   const [activeCat, setActiveCat] = useState<string|null>(null);
   const [period, setPeriod] = useState<"1M"|"3M"|"6M"|"1Y">("1M");
   const [hoverDay, setHoverDay] = useState<number|null>(null);
@@ -29,6 +39,8 @@ export function Analytics({ go, cards, profile, txns, onAddTxn, onDeleteTxn }: {
   const chartRef = useRef<HTMLDivElement>(null);
 
   // Everything below is computed from the transactions the user logged.
+  // Dates are compared as "YYYY-MM-DD" strings in the user's own timezone
+  // (localDateKey in lib/format.ts); such strings sort in date order.
   const DAYS = { "1M": 30, "3M": 90, "6M": 180, "1Y": 365 }[period];
   const today = new Date(); today.setHours(0, 0, 0, 0);
   const dayKey = (offset: number) => { const d = new Date(today); d.setDate(d.getDate() - offset); return localDateKey(d); };
@@ -37,6 +49,7 @@ export function Analytics({ go, cards, profile, txns, onAddTxn, onDeleteTxn }: {
   const inPrevPeriod = txns.filter(t => t.date && t.date >= prevStartKey && t.date < startKey);
   const sum = (list: Txn[]) => list.reduce((s, t) => s + t.amount, 0);
 
+  // No purchases logged in this period: fall back to the onboarding estimates.
   const usingEstimates = inPeriod.length === 0;
   const spending = profile.spending || {};
   const merged = CATS.map(c => {
@@ -48,6 +61,7 @@ export function Analytics({ go, cards, profile, txns, onAddTxn, onDeleteTxn }: {
   const displayTotal = Math.round((usingEstimates ? merged.reduce((s, c) => s + c.val, 0) : sum(inPeriod)) * 100) / 100;
   const prevTotal = sum(inPrevPeriod);
   const hasComparison = !usingEstimates && prevTotal > 0;
+  // Percent change versus the previous period of the same length.
   const changePct = hasComparison ? Math.abs((displayTotal - prevTotal) / prevTotal * 100).toFixed(1) : "0";
   const isDown = displayTotal <= prevTotal;
   const periodLabel = { "1M": "30 days", "3M": "90 days", "6M": "6 months", "1Y": "12 months" }[period];
@@ -70,7 +84,11 @@ export function Analytics({ go, cards, profile, txns, onAddTxn, onDeleteTxn }: {
   // SVG chart path
   const maxVal = Math.max(...dailyData.map(d=>d.val), 1);
   const chartW = 640, chartH = 160;
+  // Scale each day to chart coordinates. SVG's y axis points down, so larger
+  // amounts get smaller y values.
   const points = dailyData.map((d,i) => ({x: (i/(dailyData.length-1))*chartW, y: chartH - (d.val/maxVal)*(chartH-20) - 10}));
+  // A smooth curve through the points (cubic Bezier segments), and the same
+  // path closed along the bottom to fill the area underneath.
   const linePath = points.map((p,i) => {
     if (i===0) return `M${p.x},${p.y}`;
     const prev = points[i-1];
@@ -83,6 +101,7 @@ export function Analytics({ go, cards, profile, txns, onAddTxn, onDeleteTxn }: {
 
   const filteredTxns = (activeCat ? txns.filter(t=>t.cat===activeCat) : txns).slice().sort((a,b)=>(a.date||"")<(b.date||"")?-1:1);
 
+  // Turn the mouse position into the nearest day for the tooltip.
   const handleChartHover = (e:React.MouseEvent) => {
     if (!chartRef.current) return;
     const rect = chartRef.current.getBoundingClientRect();

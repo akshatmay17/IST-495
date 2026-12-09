@@ -1,4 +1,13 @@
 "use client";
+
+// components/screens/CreditOptimizer.tsx -- the Credit screen, built on the
+// trained model in lib/creditModel.ts. Three tabs:
+//   input    sliders for the ten model inputs; the score updates live
+//   results  score, band, risk, each factor's impact in points, and
+//            "what if" scenarios that would raise the score
+//   ai       Claude's explanation and 3-month plan (POST /api/credit-analyze)
+// The score is computed in the browser, instantly and without sending any
+// data anywhere; only the AI tab calls the server.
 import { useState, useEffect, useCallback } from "react";
 import { Icon, PageHead } from "@/components/ui";
 import { featureImpacts, riskLevelFor, SCORE_BANDS, scoreProfile, whatIfScenarios } from "@/lib/creditModel";
@@ -7,6 +16,9 @@ import { authFetch, supabase } from "@/lib/supabase";
 import type { S, UserProfile } from "@/lib/types";
 
 export function CreditOptimizer({go, profile}:{go:(s:S)=>void; profile:UserProfile}) {
+  // Screen state: the open tab, loading flags, the last analysis (result), the
+  // AI's answer (aiResult), the live score shown while sliding, and the
+  // scores from previous analyses (history, for the sparkline).
   const [tab, setTab] = useState<"input"|"results"|"ai">("input");
   const [loading, setLoading] = useState(false);
   const [aiLoading, setAiLoading] = useState(false);
@@ -14,6 +26,8 @@ export function CreditOptimizer({go, profile}:{go:(s:S)=>void; profile:UserProfi
   const [aiResult, setAiResult] = useState<any>(null);
   const [liveScore, setLiveScore] = useState(700);
   const [history, setHistory] = useState<{score:number;date:string}[]>([]);
+  // The ten model inputs, starting from a typical profile. Units match
+  // lib/creditModel.ts: utilization 0.35 = 35%, income is monthly dollars.
   const [p, setP] = useState({
     utilization: 0.35, age: 35, late30: 0, late60: 0, late90: 0,
     debtRatio: 0.4, income: 5000, openLoans: 8, realEstate: 1, dependents: 1,
@@ -22,10 +36,13 @@ export function CreditOptimizer({go, profile}:{go:(s:S)=>void; profile:UserProfi
 
 
 
+  // Re-score whenever any slider moves.
   useEffect(() => { setLiveScore(scoreProfile(p).score); }, [p]);
 
 
   /* ── Run Full Analysis ── */
+  // "Analyze": compute everything for the results tab. useCallback keeps the
+  // same function between renders unless the inputs (p) change.
   const runAnalysis = useCallback(() => {
     setLoading(true);
     setTimeout(() => {
@@ -42,6 +59,8 @@ export function CreditOptimizer({go, profile}:{go:(s:S)=>void; profile:UserProfi
         try {
           supabase.auth.getSession().then(({data:{session}}) => {
             if (session?.user?.id) {
+              // Save this result to the user's score history in Supabase (best effort:
+              // the screen works the same if saving fails).
               supabase.from("credit_scores").upsert({
                 user_id: session.user.id,
                 score,
@@ -60,6 +79,8 @@ export function CreditOptimizer({go, profile}:{go:(s:S)=>void; profile:UserProfi
   }, [p]);
 
   /* ── AI-Powered Deep Analysis ── */
+  // "AI analysis": send only the raw inputs. The server recalculates the score
+  // itself (see app/api/credit-analyze/route.ts) and asks Claude to explain it.
   const runAI = useCallback(async () => {
     if (!result) return;
     setAiLoading(true);
@@ -79,12 +100,14 @@ export function CreditOptimizer({go, profile}:{go:(s:S)=>void; profile:UserProfi
     setAiLoading(false);
   }, [result, p]);
 
+  // Colors and labels for a score; the cut-offs match SCORE_BANDS.
   const scoreColor = (s:number) => s >= 700 ? "var(--green)" : s >= 650 ? "var(--amber)" : "var(--red)";
   const scoreLabel = (s:number) => s >= 750 ? "Excellent" : s >= 700 ? "Good" : s >= 650 ? "Fair" : s >= 600 ? "Poor" : "Very Poor";
   const cardS:React.CSSProperties = { background:"var(--surface)", borderRadius:"var(--radius-md)", padding:"22px 22px", boxShadow:"var(--elev-1)", marginBottom:16 };
   const riskColors:{[k:string]:string} = { "Very Low":"var(--green)", "Low":"var(--green)", "Moderate":"var(--amber)", "High":"var(--red)", "Very High":"var(--red)" };
 
   // Hero score — linear scale, not speedometer
+  // The big score with a 300-850 scale bar and the next milestone to aim for.
   const ScoreHero = ({score}:{score:number}) => {
     const pct = Math.max(0, Math.min(100, ((score - 300) / 550) * 100));
     return (
@@ -127,6 +150,7 @@ export function CreditOptimizer({go, profile}:{go:(s:S)=>void; profile:UserProfi
   };
 
   // Mini sparkline for score history
+  // A tiny line chart of past scores, drawn as an SVG polyline.
   const Sparkline = ({data}:{data:{score:number}[]}) => {
     if (data.length < 2) return null;
     const min = Math.min(...data.map(d=>d.score)) - 10;
@@ -141,6 +165,8 @@ export function CreditOptimizer({go, profile}:{go:(s:S)=>void; profile:UserProfi
     );
   };
 
+  // One entry per slider: label, which input it changes, its range and step,
+  // how to display the value, when to show a warning color, and a help tip.
   const sliders: {label:string; field:keyof typeof p; min:number; max:number; step:number; fmt:(v:number)=>string; warn?:(v:number)=>boolean; tip:string}[] = [
     { label:"Credit utilization", field:"utilization", min:0, max:2, step:0.01, fmt:v=>`${(v*100).toFixed(0)}%`, warn:v=>v>0.3, tip:"Balance ÷ Credit Limit. Keep below 30%." },
     { label:"Age", field:"age", min:18, max:100, step:1, fmt:v=>`${v}`, tip:"Older age = lower risk in the model." },
@@ -280,6 +306,8 @@ export function CreditOptimizer({go, profile}:{go:(s:S)=>void; profile:UserProfi
         <div style={{display:"flex",gap:8}}>
           <button onClick={()=>setTab("input")} className="btn-ghost press" style={{flex:1,padding:"12px 0"}}>Adjust profile</button>
           <button onClick={()=>{
+            // "Export PDF": open a printable report in a new tab; the browser's print
+            // dialog can save it as a PDF.
             const w = window.open("","_blank");
             if (!w) return;
             const factors_html = result.factors.map((f:any) => 

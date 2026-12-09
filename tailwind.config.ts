@@ -1,3 +1,7 @@
+// tailwind.config.ts -- Tailwind CSS settings: which files to scan for class
+// names. Most styling lives in lib/styles.ts; Tailwind supplies the base
+// reset and a few utility classes.
+
 import type { Config } from 'tailwindcss'
 
 const config: Config = {

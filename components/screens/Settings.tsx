@@ -1,10 +1,18 @@
 "use client";
+
+// components/screens/Settings.tsx -- the Settings hub: profile summary,
+// light/dark theme, feature switches, and links to Edit Profile, Privacy &
+// Security, Help, About, the policies and Sign Out.
+
 import { useState } from "react";
 import { Icon, PageHead, Toggle } from "@/components/ui";
 import type { S, UserProfile } from "@/lib/types";
 
 export function Settings({ go, profile, theme, toggleTheme, onSignOut }: { go:(s:S)=>void; profile:UserProfile; theme:"dark"|"light"; toggleTheme:()=>void; onSignOut?:()=>void }) {
+  // Feature switches. Note: these are display preferences for this session
+  // only; they are not saved yet and do not turn features off (future work).
   const [feats, setFeats] = useState({ai:true,geo:true,digest:true,split:true,travel:true,perks:true,fraud:true,goals:true,approvals:true});
+  // Flip one switch.
   const tog = (k: keyof typeof feats) => setFeats(p=>({...p,[k]:!p[k]}));
   return (
     <div className="screen desktop-content screen-enter">

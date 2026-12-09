@@ -1,3 +1,6 @@
+# ml/check_parity.py -- see the docstring below. CI runs this after
+# retraining the model from scratch (.github/workflows/ci.yml, "model" job).
+
 """
 Check that the model numbers hard-coded in lib/creditModel.ts match the numbers
 in ml/model_coefficients.json (written by train_credit_model.py).
@@ -24,6 +27,8 @@ app_src = (ROOT / "lib" / "creditModel.ts").read_text(encoding="utf-8")
 trained = json.loads((ROOT / "ml" / "model_coefficients.json").read_text())
 
 problems = []
+# For each feature, find its line in FEATURE_STATS with a regular expression
+# and compare the numbers within TOLERANCE.
 for key, want in trained["features"].items():
     m = re.search(rf"{key}:\s*{{ mean: ([-\d.]+), std: ([-\d.]+), coef: ([-\d.]+) }}", app_src)
     if not m:

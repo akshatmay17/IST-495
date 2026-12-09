@@ -1,4 +1,8 @@
 "use client";
+
+// components/screens/HelpCenter.tsx -- frequently asked questions as an
+// accordion (tap a question to open its answer; one open at a time).
+
 import { useState } from "react";
 import { Icon, PageHead } from "@/components/ui";
 import type { S } from "@/lib/types";
@@ -7,6 +11,7 @@ import type { S } from "@/lib/types";
    HELP CENTER
    ============================================================ */
 export function HelpCenter({ go }: { go:(s:S)=>void }) {
+  // Index of the open question, or null when all are closed.
   const [open, setOpen] = useState<number|null>(null);
   const faqs = [
     {q:"Is my financial data secure?",a:"Yes. WiseCard uses AES-256 encryption for all stored data and TLS 1.3 for data in transit. We never store your full card numbers — only the balance, limit, and rewards info you choose to enter."},

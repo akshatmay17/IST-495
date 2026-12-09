@@ -1,3 +1,13 @@
+// tests/unit/api.test.ts -- unit tests for the API routes in app/api/.
+// They call each route's POST function directly with fake requests, so no
+// server, database or AI key is needed:
+//   - Supabase sign-in is replaced by a mock (below): "Bearer good" is a
+//     valid user, anything else gets 401.
+//   - fetch is replaced so no real request ever reaches Claude.
+// They check: sign-in is required, bad input is rejected with 400, rate
+// limits return 429, and the credit route recomputes the score itself.
+// Run with: npm test
+
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest, NextResponse } from "next/server";
 

@@ -1,5 +1,23 @@
 "use client";
 
+// components/SkillsAdvisor.tsx -- the Opportunities screen ("earn more").
+//
+// Two views:
+//   intake   upload a resume (PDF, max 3 MB) and/or pick hobbies, plus an
+//            optional location
+//   results  three tabs:
+//              certs  certifications that fit the resume, with steps,
+//                     cost, study time, course links and the pay they unlock
+//              hobby  ways to earn from each hobby with a launch plan and
+//                     monthly income at a chosen number of hours per week
+//              work   one search box that opens every major job and
+//                     freelance site with the same search
+// The analysis runs on the server (app/api/opportunities/route.ts). The resume
+// and hobbies are sent as two parallel requests so each tab fills in as soon
+// as its own answer arrives. Results and ticked steps are remembered in
+// localStorage; the resume file itself is never stored.
+
+
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { authFetch } from "@/lib/supabase";
 
@@ -11,6 +29,7 @@ import { authFetch } from "@/lib/supabase";
    Analysis happens in /api/opportunities.
    ============================================================ */
 
+// Types for the server's responses (they mirror what route.ts returns).
 type Range = { low: number; high: number } | null;
 
 interface Cert {
@@ -32,11 +51,14 @@ interface HobbyIdea {
 }
 interface HobbyGroup { hobby: string; ideas: HobbyIdea[]; note: string }
 interface HobbyData { currencySymbol: string; hobbies: HobbyGroup[] }
+// Loading state of one request: idle -> loading -> done (with data) or error.
 interface Load<T> { status: "idle" | "loading" | "done" | "error"; data?: T; error?: string }
 type Tab = "certs" | "hobby" | "work";
 
 const MAX_PDF_BYTES = 3 * 1024 * 1024;
 const MAX_HOBBIES = 6;
+// localStorage key. The ".v3" suffix changes whenever the saved format
+// changes, so old saved results are simply ignored.
 const STORAGE_KEY = "wisecard.opportunities.v3";
 const HOBBY_CHOICES = ["Cooking", "Baking", "Guitar", "Singing", "Dancing", "Carpentry", "Photography", "Fitness", "Painting", "Sewing", "Gardening", "Writing"];
 
@@ -45,6 +67,7 @@ const HOBBY_CHOICES = ["Cooking", "Baking", "Guitar", "Singing", "Dancing", "Car
 const enc = encodeURIComponent;
 type Site = { name: string; note: string; url: (q: string, l: string) => string };
 
+// Each site builds its own search URL from the job title (q) and location (l).
 const JOB_SITES: Site[] = [
   { name: "LinkedIn", note: "Largest network", url: (q, l) => `https://www.linkedin.com/jobs/search/?keywords=${enc(q)}&location=${enc(l)}` },
   { name: "Indeed", note: "Most listings", url: (q, l) => `https://www.indeed.com/jobs?q=${enc(q)}&l=${enc(l)}` },
@@ -64,6 +87,7 @@ const FREELANCE_SITES: Site[] = [
   { name: "Guru", note: "Long-term clients", url: (q) => `https://www.guru.com/d/jobs/q/${enc(q.toLowerCase())}/` },
 ];
 
+// Where to study for a certification: the official page plus course searches.
 function courseLinks(c: Cert) {
   const q = enc(c.courseSearch || c.name);
   return [
@@ -78,6 +102,7 @@ function courseLinks(c: Cert) {
 
 /* ---------- Formatting ---------- */
 
+// Money formatting helpers ("$1.2k" when compact).
 function fmtMoney(n: number, symbol: string, compact = false): string {
   const locale = symbol === "₹" ? "en-IN" : "en-US";
   const opts: Intl.NumberFormatOptions =
@@ -97,6 +122,7 @@ function monthlyAt(hourly: Range, hours: number): Range {
   if (!hourly) return null;
   return { low: tidy(hourly.low * hours * 4.33), high: tidy(hourly.high * hours * 4.33) };
 }
+// How long a savings goal takes at the low and high monthly income, as text.
 function monthsToGoal(amount: number, m: { low: number; high: number }): string {
   const fast = Math.max(1, Math.ceil(amount / Math.max(m.high, 1)));
   const slow = Math.max(1, Math.ceil(amount / Math.max(m.low, 1)));
@@ -107,6 +133,7 @@ function monthsToGoal(amount: number, m: { low: number; high: number }): string 
 
 /* ---------- File and network ---------- */
 
+// Check a file before upload; returns an error message, or null if it is fine.
 async function checkPdf(file: File): Promise<string | null> {
   const name = file.name.toLowerCase();
   if (/\.(docx?|pages|rtf|odt)$/.test(name)) return "That's a Word-type file. Export it as a PDF and upload that.";
@@ -116,6 +143,7 @@ async function checkPdf(file: File): Promise<string | null> {
   if (file.size < 200) return "That PDF is empty.";
   try {
     const head = new Uint8Array(await file.slice(0, 5).arrayBuffer());
+    // Every real PDF starts with the bytes "%PDF-"; this catches renamed files.
     if (String.fromCharCode(...Array.from(head)) !== "%PDF-") return "That file isn't a real PDF. Export your resume as a PDF again.";
   } catch {
     return "We couldn't open that file. Choose it again.";
@@ -123,6 +151,7 @@ async function checkPdf(file: File): Promise<string | null> {
   return null;
 }
 
+// Read the file and encode it as base64 text so it can travel inside JSON.
 function toBase64(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -132,6 +161,8 @@ function toBase64(file: File): Promise<string> {
   });
 }
 
+// POST to /api/opportunities with the sign-in token; turn failures into
+// friendly messages.
 async function postJson<T>(payload: Record<string, unknown>): Promise<T> {
   let res: Response;
   try {
@@ -169,6 +200,7 @@ const I = {
    ============================================================ */
 
 export default function SkillsAdvisor() {
+  // Intake inputs.
   const [view, setView] = useState<"intake" | "results">("intake");
 
   const [file, setFile] = useState<File | null>(null);
@@ -178,6 +210,8 @@ export default function SkillsAdvisor() {
   const [hobbyInput, setHobbyInput] = useState("");
   const [location, setLocation] = useState("");
 
+  // Results and results-view state: the two requests, the open tab, which rows
+  // are expanded, ticked steps, hours per week, savings goal and job search.
   const [career, setCareer] = useState<Load<CareerData>>({ status: "idle" });
   const [hobby, setHobby] = useState<Load<HobbyData>>({ status: "idle" });
   const [tab, setTab] = useState<Tab>("certs");
@@ -188,6 +222,9 @@ export default function SkillsAdvisor() {
   const [query, setQuery] = useState("");
 
   const fileInput = useRef<HTMLInputElement>(null);
+  // Increases on every new run. Each request remembers the id it started with
+  // and ignores its answer if a newer run has started ("Start over" while a
+  // request is still loading), so stale results never overwrite new ones.
   const runId = useRef(0);
 
   /* Restore the last analysis and its ticked steps. The resume file itself is never saved. */
@@ -230,6 +267,7 @@ export default function SkillsAdvisor() {
 
   /* ---------- Intake ---------- */
 
+  // A file was chosen or dropped: keep it only if checkPdf finds no problem.
   const acceptFile = async (f: File | undefined | null) => {
     if (!f) return;
     const problem = await checkPdf(f);
@@ -238,6 +276,7 @@ export default function SkillsAdvisor() {
     if (fileInput.current) fileInput.current.value = "";
   };
 
+  // Add or remove a suggested hobby (case-insensitive, at most MAX_HOBBIES).
   const toggleHobby = (h: string) => {
     const key = h.trim().toLowerCase();
     if (!key) return;
@@ -246,6 +285,7 @@ export default function SkillsAdvisor() {
     );
   };
 
+  // Add typed hobbies; several can be entered at once, separated by commas.
   const addCustomHobby = () => {
     const parts = hobbyInput.split(",").map((s) => s.trim().slice(0, 40)).filter(Boolean);
     if (!parts.length) return;
@@ -284,6 +324,7 @@ export default function SkillsAdvisor() {
 
   const canRun = !!file || hobbies.length > 0;
 
+  // Start a new analysis: reset the results and send both requests.
   const start = () => {
     if (!canRun) return;
     const id = ++runId.current;
@@ -299,6 +340,7 @@ export default function SkillsAdvisor() {
     if (hobbies.length) runHobbies(hobbies, id);
   };
 
+  // Back to the intake form, forgetting the saved results.
   const startOver = () => {
     runId.current++;
     try {

@@ -1,4 +1,10 @@
 "use client";
+
+// components/screens/Landing.tsx -- the public landing page shown before sign-in
+// (app/page.tsx renders it when nobody is signed in). It has its own scoped
+// styles (the CSS string below, all classes prefixed lp-) and uses real
+// screenshots from public/landing/. Get started and Sign in open AuthScreen.
+
 import Image from "next/image";
 import { useScrollReveal } from "@/components/ui";
 

@@ -1,3 +1,10 @@
+// lib/supabase.ts -- the Supabase client used by the browser.
+//
+// Supabase provides sign-in (Auth) and the Postgres database where each
+// user's cards, goals and transactions are saved. The browser talks to it
+// directly with the public "anon" key; supabase/schema.sql turns on
+// row-level security so each user can only read and change their own rows.
+
 import { createClient } from "@supabase/supabase-js";
 
 // Public, browser-safe values. Set NEXT_PUBLIC_SUPABASE_URL and
@@ -10,6 +17,8 @@ export const SUPABASE_ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "s
 
 // supabase-js 2.100+ coordinates session refreshes without the Web Locks
 // API, so the old `lock` workaround for stuck sign-ins is no longer needed.
+// The one shared client. It stores the session in localStorage and refreshes
+// the access token automatically.
 export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
 /**
@@ -17,6 +26,8 @@ export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
  * attached. The AI routes reject requests without a valid session.
  */
 export async function authFetch(input: string, init: RequestInit = {}): Promise<Response> {
+  // The current session holds a short-lived access token (a JWT). The server
+  // checks it in lib/server/auth.ts to know who is calling.
   const { data: { session } } = await supabase.auth.getSession();
   const headers = new Headers(init.headers);
   if (session?.access_token) headers.set("Authorization", `Bearer ${session.access_token}`);

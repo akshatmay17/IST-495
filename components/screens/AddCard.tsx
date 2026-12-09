@@ -1,4 +1,12 @@
 "use client";
+
+// components/screens/AddCard.tsx -- adding a card to the wallet, in 2 steps:
+//   1. "search":  find the card in the catalog (lib/data.ts CARD_DB) with the
+//      forgiving search in lib/cardSearch.ts, or filter by category chip.
+//   2. "details": review the card's bonus and benefits, then enter your own
+//      balance, limit, minimum payment, due date and points.
+// handleAdd() builds the CreditCard object and passes it to onAdd()
+// (addCard in app/page.tsx), which saves it to Supabase.
 import { useState } from "react";
 import { Icon, NetworkBadge, PageHead } from "@/components/ui";
 import { CARD_DB } from "@/lib/data";
@@ -7,17 +15,24 @@ import { CardChip, CardThumb } from "@/components/CardArt";
 import type { CreditCard, S } from "@/lib/types";
 
 export function AddCard({ go, onAdd }: { go:(s:S)=>void; onAdd:(card:CreditCard)=>void }) {
+  // search: what the user typed; selected: the catalog card they picked;
+  // form: their own numbers (strings while typing, converted in handleAdd);
+  // step: which of the two steps is showing.
   const [search, setSearch] = useState("");
   const [selected, setSelected] = useState<typeof CARD_DB[0]|null>(null);
   const [form, setForm] = useState({ balance:"", limit:"", minPayment:"", dueDate:"", points:"" });
   const [step, setStep] = useState<"search"|"details">("search");
   const [openedDate, setOpenedDate] = useState(new Date().toISOString().slice(0,10));
+  // Update one field of the form, keeping the others.
   const setF = (k: keyof typeof form, v: string) => setForm(p=>({...p,[k]:v}));
 
+  // Re-run on every keystroke: cards matching the query, best match first.
   const filtered = searchCards(CARD_DB, search);
 
   const handleAdd = () => {
     if (!selected) return;
+    // Catalog details (rewards, fee, benefits) + the user's own numbers.
+    // The id is temporary; app/page.tsx swaps it for the database id.
     const newCard: CreditCard = {
       id: Date.now().toString(),
       dbId: selected.id,
@@ -89,6 +104,7 @@ export function AddCard({ go, onAdd }: { go:(s:S)=>void; onAdd:(card:CreditCard)
                 }}
                   onMouseOver={e=>(e.currentTarget.style.borderColor="var(--accent)")}
                   onMouseOut={e=>(e.currentTarget.style.borderColor="var(--border2)")}>
+                  {/* Mini card artwork (components/CardArt.tsx). */}
                   <div style={{marginTop:3}}><CardThumb gradient={card.gradient}/></div>
                   <div style={{flex:1}}>
                     <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",marginBottom:3}}>

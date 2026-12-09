@@ -1,4 +1,13 @@
 "use client";
+
+// components/screens/CardStrategy.tsx -- two planning tools for people who
+// open new cards:
+//   bonus  track progress toward each card's sign-up bonus (spend target,
+//          deadline, amount spent so far), saved via onUpdateBonus
+//   524    Chase's "5/24 rule": Chase usually declines applicants who opened
+//          5 or more personal cards (from any bank) in the last 24 months.
+//          Counts cards from the wallet's opened dates plus logged applications.
+
 import { useState } from "react";
 import { Bar, EmptyState, Icon, PageHead } from "@/components/ui";
 import { f } from "@/lib/format";
@@ -8,11 +17,14 @@ import type { CardApplication, CreditCard, S } from "@/lib/types";
    CARD STRATEGY -- Sign-up Bonus Tracker + 5/24 Rule
    ============================================================ */
 export function CardStrategy({ go, cards, applications, onAddApplication, onDeleteApplication, onUpdateBonus }: { go:(s:S)=>void; cards:CreditCard[]; applications:CardApplication[]; onAddApplication:(issuer:string,date:string)=>void; onDeleteApplication:(id:string)=>void; onUpdateBonus:(cardId:string,target:number,deadline:string,progress:number)=>void }) {
+  // Open tab, the "log an application" inputs, and unsaved bonus edits per card.
   const [tab, setTab] = useState<"bonus"|"524">("bonus");
   const [newIssuer, setNewIssuer] = useState("Chase");
   const [newDate, setNewDate] = useState(new Date().toISOString().slice(0,10));
   const [editingBonus, setEditingBonus] = useState<Record<string,{target:string;deadline:string;progress:string}>>({});
 
+  // The values to show in a card's bonus form: the user's unsaved edits if any,
+  // otherwise what is saved on the card.
   const getBonusInput = (card: CreditCard) => editingBonus[card.id] || {
     target: String(card.bonusTarget || 4000),
     deadline: card.bonusDeadline || "",
@@ -21,6 +33,7 @@ export function CardStrategy({ go, cards, applications, onAddApplication, onDele
   const setBonusField = (cardId:string, field:string, val:string) => {
     setEditingBonus(p=>({...p, [cardId]: {...getBonusInput(cards.find(c=>c.id===cardId)!), ...(p[cardId]||{}), [field]:val}}));
   };
+  // Save the edited bonus numbers through app/page.tsx (updateCardBonus).
   const saveBonus = (cardId:string) => {
     const b = editingBonus[cardId];
     if(!b) return;
@@ -40,6 +53,7 @@ export function CardStrategy({ go, cards, applications, onAddApplication, onDele
     const months = (now.getFullYear()-d.getFullYear())*12 + (now.getMonth()-d.getMonth());
     return months <= 24;
   });
+  // Under 5 new cards in 24 months = still eligible under the rule.
   const under524 = cardsLast24mo.length < 5;
 
   const addOpenedCard = () => {

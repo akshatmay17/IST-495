@@ -1,4 +1,10 @@
 "use client";
+
+// components/screens/EditProfile.tsx -- edit the answers from onboarding
+// (name, age, income, credit score range, monthly spending) and optional
+// monthly budget limits per category. Saving calls onSave -> saveProfile in
+// app/page.tsx, which writes the "profiles" row in Supabase.
+
 import { useState } from "react";
 import { PageHead } from "@/components/ui";
 import type { S, UserProfile } from "@/lib/types";
@@ -7,7 +13,9 @@ import type { S, UserProfile } from "@/lib/types";
    EDIT PROFILE SCREEN
    ============================================================ */
 export function EditProfile({ go, profile, onSave }: { go:(s:S)=>void; profile:UserProfile; onSave:(p:UserProfile)=>void }) {
+  // Edit a copy, so nothing changes until the user presses Save.
   const [p,setP]=useState({...profile});
+  // Updaters for one field, one spending category, and one budget limit.
   const set=(k:keyof UserProfile,v:any)=>setP(prev=>({...prev,[k]:v}));
   const setSp=(k:keyof typeof p.spending,v:string)=>set("spending",{...p.spending,[k]:v});
   const setCap=(k:keyof typeof p.spending,v:string)=>set("budgetCaps",{...(p.budgetCaps||{dining:"",groceries:"",travel:"",gas:"",shopping:"",other:""}),[k]:v});

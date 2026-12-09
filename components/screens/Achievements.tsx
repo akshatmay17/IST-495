@@ -1,4 +1,10 @@
 "use client";
+
+// components/screens/Achievements.tsx -- badges earned from real progress in
+// the user's own data (e.g. utilization under 30%, a card paid off, spending
+// profile filled in). Each badge's condition is computed below; nothing is
+// stored, so badges update as the data changes.
+
 import { Icon, PageHead } from "@/components/ui";
 import type { CreditCard, S, UserProfile } from "@/lib/types";
 

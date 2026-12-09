@@ -1,3 +1,7 @@
+// playwright.config.ts -- configuration for the browser tests (tests/e2e).
+// Playwright starts the production server itself (webServer below) on
+// port 3100 and runs each test on a desktop and a mobile screen size.
+
 import { defineConfig, devices } from "@playwright/test";
 
 // Smoke tests against a production build. They don't sign in, so they

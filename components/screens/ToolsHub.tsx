@@ -1,4 +1,8 @@
 "use client";
+
+// components/screens/ToolsHub.tsx -- the Tools menu: links to the planning
+// tools (Card Strategy, Debt Payoff Planner, Net Worth, Achievements).
+
 import { Icon, PageHead } from "@/components/ui";
 import type { S } from "@/lib/types";
 
@@ -6,6 +10,7 @@ import type { S } from "@/lib/types";
    TOOLS HUB -- financial calculators and trackers (not settings)
    ============================================================ */
 export function ToolsHub({ go }: { go:(s:S)=>void }) {
+  // [icon, title, description, what happens on click, accent color]
   const tools: [string,string,string,()=>void,string][] = [
     ["gift","Card Strategy","Sign-up bonuses & 5/24 status",()=>go("card-strategy"),"#F59E0B"],
     ["trend-down","Debt Payoff Planner","Avalanche vs snowball calculator",()=>go("debt-planner"),"#EF4444"],

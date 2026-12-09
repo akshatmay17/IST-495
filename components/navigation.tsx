@@ -1,4 +1,11 @@
 "use client";
+
+// components/navigation.tsx -- the app's navigation.
+//   Sidebar    left sidebar on desktop and tablets. It is a narrow icon rail
+//              that expands on hover to show labels, the user's name and
+//              estimated score, the theme switch and Sign Out.
+//   MobileNav  bottom tab bar on phones with the five most used screens.
+// CSS in lib/styles.ts shows one or the other depending on screen width.
 import { useState } from "react";
 import { Icon } from "@/components/ui";
 import type { S, UserProfile } from "@/lib/types";
@@ -9,7 +16,10 @@ import type { S, UserProfile } from "@/lib/types";
 export function Sidebar({ active, go, theme, toggleTheme, profile, onSignOut }: {
   active:S; go:(s:S)=>void; theme:"dark"|"light"; toggleTheme:()=>void; profile:UserProfile; onSignOut?:()=>void;
 }) {
+  // Expanded while the mouse is over the sidebar.
   const [expanded, setExpanded] = useState(false);
+  // The menu: groups of screens. `id` is the screen id from lib/types.ts that
+  // go() switches to; `icon` is a name understood by <Icon> in components/ui.tsx.
   const groups: {label:string; items:{id:S; icon:string; name:string; badge?:string}[]}[] = [
     { label:"", items:[
       {id:"home",icon:"home",name:"Overview"},
@@ -67,6 +77,7 @@ export function Sidebar({ active, go, theme, toggleTheme, profile, onSignOut }: 
             {!g.label && !expanded && <div style={{height:4}}/>}
             {g.label && !expanded && <div style={{height:1,background:"var(--border)",margin:"8px 12px"}}/>}
             {g.items.map(item => {
+              // Highlight the item for the current screen.
               const isActive = active === item.id || (item.id==="cards" && active==="card-detail") || (item.id==="credit-optimizer" && active==="credit-optimizer");
               return (
                 <button key={item.id} onClick={()=>go(item.id)} className="press" aria-label={item.name} title={expanded ? undefined : item.name} aria-current={isActive ? "page" : undefined}
@@ -103,6 +114,7 @@ export function Sidebar({ active, go, theme, toggleTheme, profile, onSignOut }: 
 }
 
 export function MobileNav({ active, go }: { active:S; go:(s:S)=>void }) {
+  // [screen id, icon name, label] for each tab.
   const tabs: [S,string,string][] = [
     ["home","home","Home"],["cards","card","Cards"],["chat","chat","AI"],["travel","travel","Travel"],["goals","goal","Goals"],
   ];

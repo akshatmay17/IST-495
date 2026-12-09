@@ -1,13 +1,22 @@
 "use client";
+
+// components/screens/Notifications.tsx -- alerts built from the user's cards:
+// payments due within 7 days, cards above 30% utilization and annual fees
+// renewing soon, plus notification preferences. The last two alerts in the
+// list are fixed examples (no push or email notifications are sent yet).
+
 import { useState } from "react";
 import { Icon, PageHead, Toggle } from "@/components/ui";
 import { daysUntil, f } from "@/lib/format";
 import type { CreditCard, S } from "@/lib/types";
 
 export function Notifications({ go, cards }: { go:(s:S)=>void; cards:CreditCard[] }) {
+  // Which kinds of alerts the user wants (kept for this session only).
   const [prefs, setPrefs] = useState({paymentDue:true,utilizationHigh:true,perkExpiring:true,scoreChange:true,newOffer:true,weeklyDigest:true,appUpdates:false,annualFeeRenewal:true});
   const tog = (k: keyof typeof prefs) => setPrefs(p=>({...p,[k]:!p[k]}));
   // Annual fee renewal alerts -- based on openedDate anniversary
+  // A card's annual fee is charged on the anniversary of its opening date, so
+  // find the next anniversary and how many days away it is.
   const annualFeeAlerts = cards.filter(c=>c.annualFee>0 && c.openedDate).map(c=>{
     const opened = new Date(c.openedDate!);
     const now = new Date();
@@ -18,6 +27,7 @@ export function Notifications({ go, cards }: { go:(s:S)=>void; cards:CreditCard[
     return {card:c, daysUntilRenewal};
   }).filter(x=>x.daysUntilRenewal<=30);
 
+  // Every alert to show, as { type, title, description, time }.
   const alerts = [
     ...cards.filter(c=>daysUntil(c.dueDate)<=7&&daysUntil(c.dueDate)>=0).map(c=>({type:"warning" as const,title:`Payment due in ${daysUntil(c.dueDate)} days`,desc:`${c.name} — $${f(c.minPayment)} minimum due`,time:"Now"})),
     ...cards.filter(c=>c.balance/c.limit>0.3).map(c=>({type:"error" as const,title:"High utilization alert",desc:`${c.name} is at ${Math.round(c.balance/c.limit*100)}% — pay down to protect your score`,time:"Today"})),
@@ -25,6 +35,7 @@ export function Notifications({ go, cards }: { go:(s:S)=>void; cards:CreditCard[
     {type:"info" as const,title:"Weekly digest ready",desc:"Your WiseCard financial recap for this week is ready",time:"Mon"},
     {type:"success" as const,title:"New cashback offer",desc:"5% back on gas activated on your Chase card",time:"Yesterday"},
   ];
+  // Icon and color for each alert type.
   const ico=(t:string)=>t==="warning"?"warning":t==="error"?"alert":t==="success"?"check-circle":"info";
   const icoColor=(t:string)=>t==="warning"?"var(--amber)":t==="error"?"var(--red)":t==="success"?"var(--green)":"var(--accent)";
   return (

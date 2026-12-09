@@ -1,6 +1,13 @@
 "use client";
+
+// components/screens/Perks.tsx -- the Rewards screen. It lists the annual
+// credits that come with the user's cards (travel, dining, streaming...),
+// how much of each is used and what is left, plus card offers. The amount
+// used is entered by the user and saved in this browser's localStorage
+// (not the database) under USAGE_KEY.
 import { useEffect, useState } from "react";
 
+// localStorage key holding { "<card>-<credit name>": dollars used }.
 const USAGE_KEY = "wisecard:credit-usage";
 import { Icon } from "@/components/ui";
 import { pct, uc } from "@/lib/format";
@@ -10,6 +17,7 @@ import type { CreditCard } from "@/lib/types";
    PERKS SCREEN
    ============================================================ */
 export function Perks({ cards }: { cards:CreditCard[] }) {
+  // Filters, which offer is expanded, recorded usage, and the credit being edited.
   const [filter, setFilter] = useState<"all"|"remaining"|"expiring">("remaining");
   const [cardFilter, setCardFilter] = useState<string>("all");
   const [expandedOffer, setExpandedOffer] = useState<string|null>(null);
@@ -17,8 +25,10 @@ export function Perks({ cards }: { cards:CreditCard[] }) {
   const [editing, setEditing] = useState<string|null>(null);
   const [draft, setDraft] = useState("");
   useEffect(() => {
+    // Load saved usage once. try/catch: storage can be blocked (private mode).
     try { setUsage(JSON.parse(localStorage.getItem(USAGE_KEY) || "{}")); } catch { /* storage unavailable */ }
   }, []);
+  // Save one credit's usage to state and localStorage.
   const saveUsage = (key: string, value: number) => {
     const next = { ...usage, [key]: value };
     setUsage(next);
@@ -30,6 +40,8 @@ export function Perks({ cards }: { cards:CreditCard[] }) {
   const colors = { blue:"#0A84FF", green:"#34C759", amber:"#FF9500" };
 
   // Dynamic perks based on owned cards
+  // The credits each card in the catalog comes with: name, yearly value, when
+  // it resets, and its color. dbId links a list to the user's cards.
   const perksByCard: {card:string; dbId:string; perks:{name:string;icon:string;total:number;resets:string;color:string}[]}[] = [
     {card:"Blue Cash Everyday", dbId:"ambu", perks:[
       {name:"Disney Bundle credit",icon:"streaming",total:84,resets:"Monthly ($7/mo)",color:colors.green},
@@ -95,6 +107,8 @@ export function Perks({ cards }: { cards:CreditCard[] }) {
     return true;
   });
 
+  // Summary numbers for the top of the screen. "Expiring" = credits with less
+  // than 40% remaining.
   const totalValue = allPerks.reduce((s,p) => s + p.total, 0);
   const totalUsed = allPerks.reduce((s,p) => s + p.used, 0);
   const totalRemaining = totalValue - totalUsed;
@@ -142,6 +156,8 @@ export function Perks({ cards }: { cards:CreditCard[] }) {
           <div style={{display:"flex",alignItems:"center",gap:28,padding:"16px 0 24px"}}>
             <svg width={130} height={130} viewBox="0 0 130 130" style={{flexShrink:0}}>
               {topCredits.map((cr,i) => {
+                // Activity rings: each ring is a circle whose stroke is dashed so only the
+                // used fraction is drawn (strokeDashoffset hides the rest).
                 const r = 56 - i * 10;
                 const circ = 2 * Math.PI * r;
                 const pct = cr.total > 0 ? cr.used / cr.total : 0;

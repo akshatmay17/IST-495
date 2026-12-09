@@ -1,4 +1,8 @@
 "use client";
+
+// components/screens/About.tsx -- About WiseCard: what the app is, its version
+// history and credits.
+
 import { PageHead } from "@/components/ui";
 import type { S } from "@/lib/types";
 

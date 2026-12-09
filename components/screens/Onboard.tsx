@@ -1,4 +1,12 @@
 "use client";
+
+// components/screens/Onboard.tsx -- the first-run questionnaire, one question
+// per step:
+//   0 welcome  1 name and age  2 income, credit score range and lifestyle
+//   3 monthly spending per category  4 main financial goal  5 done
+// When finished it calls done(profile) -> saveProfile in app/page.tsx, which
+// saves the answers to the "profiles" table and opens the Overview.
+
 import { useState } from "react";
 import { Icon } from "@/components/ui";
 import type { UserProfile } from "@/lib/types";
@@ -7,16 +15,20 @@ import type { UserProfile } from "@/lib/types";
    ONBOARDING
    ============================================================ */
 export function Onboard({ done }: { done:(p:UserProfile)=>void }) {
+  // Current step and the answers collected so far.
   const [step, setStep] = useState(0);
   const [p, setP] = useState<UserProfile>({
     name:"", age:"", income:"", lifestyles:[], creditScore:"",
     spending:{dining:"",groceries:"",travel:"",gas:"",shopping:"",other:""},
     goal:"",
   });
+  // Small updaters: set one field; add/remove a lifestyle tag; set one
+  // spending category.
   const set = (k: keyof UserProfile, v: any) => setP(prev => ({...prev,[k]:v}));
   const toggleLife = (l: string) => set("lifestyles", (p.lifestyles||[]).includes(l) ? p.lifestyles.filter(x=>x!==l) : [...p.lifestyles,l]);
   const setSp = (k: keyof typeof p.spending, v: string) => set("spending", {...p.spending,[k]:v});
 
+  // The choices offered on each step.
   const LIFESTYLES = ["Frequent Traveler","Foodie","Business Professional","Homebody","Tech Enthusiast","Fashion & Shopping","Student","Fitness & Health"];
   const INCOMES = ["Under $30,000","$30,000-$60,000","$60,000-$100,000","$100,000-$150,000","$150,000-$250,000","$250,000+"];
   const SCORES = ["300-579 (Poor)","580-669 (Fair)","670-739 (Good)","740-799 (Very Good)","800+ (Exceptional)"];
@@ -28,6 +40,7 @@ export function Onboard({ done }: { done:(p:UserProfile)=>void }) {
     ["dollar","Pay Off Debt","Become debt free efficiently"],
   ];
 
+  // The step's main "Continue" button.
   const GoldBtn = ({ label, disabled, onClick }: { label:string; disabled?:boolean; onClick:()=>void }) => (
     <button onClick={onClick} disabled={disabled} className="btn-gold press" style={{
       width:"100%",

@@ -1,3 +1,6 @@
+// tests/unit/cardSearch.test.ts -- tests for the Add Card search
+// (lib/cardSearch.ts) against the real card catalog. Run with: npm test
+
 import { describe, expect, it } from "vitest";
 import { CARD_DB } from "@/lib/data";
 import { normalize, searchCards } from "@/lib/cardSearch";

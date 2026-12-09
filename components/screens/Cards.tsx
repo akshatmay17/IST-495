@@ -1,4 +1,12 @@
 "use client";
+
+// components/screens/Cards.tsx -- the Wallet screen. Swipe between your
+// cards; for the card in front, four tabs show:
+//   Overview  balance, limit, utilization and the minimum payment
+//   Rewards   what the card earns per category
+//   Benefits  the card's perks and where it works best
+//   Activity  recent activity placeholder
+// plus Freeze / Remove buttons. Props come from app/page.tsx.
 import { useState, useRef } from "react";
 import { Icon } from "@/components/ui";
 import type { CreditCard, S } from "@/lib/types";
@@ -7,12 +15,14 @@ import type { CreditCard, S } from "@/lib/types";
    CARDS SCREEN
    ============================================================ */
 export function Cards({ cards, go, onDelete, onToggleFreeze }: { cards:CreditCard[]; go:(s:S)=>void; onDelete?:(id:string)=>void; onToggleFreeze?:(id:string)=>void }) {
+  // Index of the card in front, the selected tab, and swipe state.
   const [activeIdx, setActiveIdx] = useState(0);
   const [tab, setTab] = useState<"overview"|"rewards"|"benefits"|"activity">("overview");
   const [dragX, setDragX] = useState(0);
   const [dragging, setDragging] = useState(false);
   const startX = useRef(0);
 
+  // Fallback colors per issuer (cards normally carry their own gradient).
   const cardDesigns: Record<string,{bg:string;network:string;stageTint:string}> = {
     "Amex":{bg:"linear-gradient(135deg,#006FCF 0%,#004A8F 40%,#003170 100%)",network:"AMEX",stageTint:"rgba(0,79,207,.07)"},
     "Chase":{bg:"linear-gradient(135deg,#1a1f3a 0%,#0c1629 50%,#1a2744 100%)",network:"VISA",stageTint:"rgba(26,31,58,.06)"},
@@ -23,6 +33,7 @@ export function Cards({ cards, go, onDelete, onToggleFreeze }: { cards:CreditCar
   };
   const getDesign = (issuer:string) => cardDesigns[issuer] || {bg:"linear-gradient(135deg,#1E293B,#0F172A)",network:"VISA",stageTint:"rgba(30,41,59,.05)"};
 
+  // The card being shown. With no cards at all, show the "add your first card" prompt.
   const c = cards[activeIdx] || cards[0];
   if (!c && cards.length === 0) return (
     <div className="screen desktop-content screen-enter">
@@ -36,8 +47,10 @@ export function Cards({ cards, go, onDelete, onToggleFreeze }: { cards:CreditCar
 
   const design = { ...getDesign(c.issuer), bg: c.gradient || getDesign(c.issuer).bg };
   const util = c.limit > 0 ? Math.round(c.balance / c.limit * 100) : 0;
+  // Under 30% utilization is generally considered healthy for credit scores.
   const utilLabel = util < 30 ? "Healthy" : util < 50 ? "Fair" : "High";
 
+  // Swipe handling, the same approach as the Overview carousel.
   const onPointerDown = (e:React.PointerEvent) => { startX.current = e.clientX; setDragging(true); };
   const onPointerMove = (e:React.PointerEvent) => { if (!dragging) return; setDragX(e.clientX - startX.current); };
   const onPointerUp = () => {

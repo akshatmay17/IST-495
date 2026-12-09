@@ -1,5 +1,12 @@
+// app/layout.tsx -- the HTML wrapper around every page (Next.js App Router).
+// It sets the page title and search/social-sharing metadata, mobile
+// "add to home screen" settings, the web font, and wraps the app in an
+// ErrorBoundary so a crash in one screen shows a friendly message instead of
+// a blank page.
+
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 
+// <title>, description and Open Graph tags (used for link previews).
 export const metadata = {
   title: "WiseCard — Save More on Every Card Spend",
   description: "WiseCard helps you save money on every credit card purchase. Get AI-powered advice on which card to use, track rewards, and minimize interest automatically.",
@@ -19,6 +26,7 @@ export const metadata = {
   },
 };
 
+// Browser toolbar color for light and dark mode, and mobile zoom settings.
 export const viewport = {
   themeColor: [{ media: "(prefers-color-scheme: light)", color: "#F5F5F7" }, { media: "(prefers-color-scheme: dark)", color: "#000000" }],
   width: "device-width",
@@ -26,6 +34,7 @@ export const viewport = {
   maximumScale: 1,
 };
 
+// `children` is the page being shown (app/page.tsx or app/not-found.tsx).
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
@@ -37,6 +46,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <meta name="apple-mobile-web-app-title" content="WiseCard"/>
         <meta name="mobile-web-app-capable" content="yes"/>
         <meta name="format-detection" content="telephone=no"/>
+        {/* Lets phones install WiseCard like an app (public/manifest.json). */}
         <link rel="manifest" href="/manifest.json"/>
         <link rel="apple-touch-icon" href="/apple-touch-icon.png"/>
         <link rel="preconnect" href="https://fonts.googleapis.com"/>

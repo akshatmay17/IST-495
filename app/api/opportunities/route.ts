@@ -1,3 +1,9 @@
+// app/api/opportunities/route.ts -- server endpoint for the Opportunities
+// screen (components/SkillsAdvisor.tsx). See the block comment below for the
+// two request kinds. Claude's answers are forced into a fixed JSON shape with
+// tool use ("tool_choice"), then every field is cleaned and size-limited by
+// the helpers in this file before being sent to the browser.
+
 import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { requireUser } from '@/lib/server/auth'
@@ -19,6 +25,8 @@ import { parseBody } from '@/lib/server/validate'
    never written to disk or a database.
    ============================================================ */
 
+// Run on Node.js (not the Edge runtime) and allow up to 60 seconds, because
+// reading a resume and writing plans is a long model call.
 export const runtime = 'nodejs'
 export const maxDuration = 60
 
@@ -120,17 +128,21 @@ const TRUSTED_ISSUERS: { name: string; domain: string | null }[] = [
 const ISSUER_NAMES = TRUSTED_ISSUERS.map((i) => i.name)
 const ISSUER_BY_KEY = new Map(TRUSTED_ISSUERS.map((i) => [issuerKey(i.name), i]))
 
+// Normalize an issuer name for matching: lower case, no "(...)" notes, no
+// punctuation. "AWS (Amazon)" and "aws" both become "aws".
 function issuerKey(s: string): string {
   return s.toLowerCase().replace(/\(.*?\)/g, '').replace(/[^a-z0-9]/g, '')
 }
 
 /* ---------- Small validation helpers ---------- */
 
+// Anything -> a clean, single-line string of at most `max` characters.
 function str(v: unknown, max = 400): string {
   if (typeof v !== 'string') return ''
   return v.replace(/\s+/g, ' ').trim().slice(0, max)
 }
 
+// Anything -> a list of unique clean strings, at most `maxItems` long.
 function strList(v: unknown, maxItems: number, maxLen = 80): string[] {
   if (!Array.isArray(v)) return []
   const out: string[] = []
@@ -142,12 +154,15 @@ function strList(v: unknown, maxItems: number, maxLen = 80): string[] {
   return out
 }
 
+// Anything -> a positive, sensible dollar amount (or null). Small amounts keep
+// one decimal ($12.5/hr); larger ones are rounded to whole dollars.
 function money(v: unknown): number | null {
   const n = typeof v === 'number' ? v : Number(v)
   if (!Number.isFinite(n) || n <= 0 || n > 1e10) return null
   return n < 100 ? Math.round(n * 10) / 10 : Math.round(n)
 }
 
+// Two amounts -> { low, high } in the right order, or null if either is bad.
 function range(lowRaw: unknown, highRaw: unknown): { low: number; high: number } | null {
   const a = money(lowRaw)
   const b = money(highRaw)
@@ -155,6 +170,7 @@ function range(lowRaw: unknown, highRaw: unknown): { low: number; high: number }
   return { low: Math.min(a, b), high: Math.max(a, b) }
 }
 
+// Keep v only if it is one of the allowed labels.
 function oneOf<T extends string>(v: unknown, allowed: readonly T[], fallback: T): T {
   return allowed.includes(v as T) ? (v as T) : fallback
 }
@@ -166,6 +182,7 @@ function currencySymbol(v: unknown): string {
 
 /* ---------- Claude call ---------- */
 
+// An error from Claude's API, carrying the HTTP status to report.
 class UpstreamError extends Error {
   status: number
   constructor(message: string, status: number) {
@@ -174,6 +191,9 @@ class UpstreamError extends Error {
   }
 }
 
+// Call Claude and return the structured input of the requested tool call.
+// Gives up after `timeoutMs` (AbortController) so a slow response can't hang
+// the request past the platform's time limit.
 async function callClaude(body: Record<string, unknown>, toolName: string, timeoutMs = 55_000): Promise<any> {
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), timeoutMs)
@@ -311,6 +331,8 @@ const careerTool = {
   },
 }
 
+// Links shown with each certification: a search restricted to the issuer's
+// official site, and matching jobs on LinkedIn.
 function buildCertLinks(name: string, issuerDomain: string | null, location: string) {
   const lookupQuery = issuerDomain ? `${name} site:${issuerDomain}` : `${name} official requirements ${location}`.trim()
   const jobs = new URLSearchParams({ keywords: name })
@@ -321,6 +343,8 @@ function buildCertLinks(name: string, issuerDomain: string | null, location: str
   }
 }
 
+// Resume flow: check the PDF, send it to Claude, then keep only
+// certifications from TRUSTED_ISSUERS and clean every field.
 async function handleCareer(body: any) {
   const pdf = typeof body.resumePdf === 'string' ? body.resumePdf.replace(/\s/g, '') : ''
   if (!pdf) {
@@ -499,6 +523,7 @@ function hobbyTool(ideaCount: number) {
   }
 }
 
+// Ask Claude for earning ideas for one hobby and clean the answer.
 async function ideasForHobby(hobby: string, ideaCount: number, location: string) {
   const report = await callClaude({
     max_tokens: 2600,
@@ -543,6 +568,8 @@ async function ideasForHobby(hobby: string, ideaCount: number, location: string)
   }
 }
 
+// Hobby flow: one Claude call per hobby, run in parallel. allSettled (not
+// all) means one failed hobby doesn't lose the results of the others.
 async function handleHobbies(body: any) {
   const hobbies = strList(body.hobbies, MAX_HOBBIES, 40)
   if (hobbies.length === 0) {
@@ -571,6 +598,7 @@ async function handleHobbies(body: any) {
 
 /* ---------- Shared error mapping ---------- */
 
+// Turn an API failure into a friendly message with a sensible status code.
 function upstreamFailure(err: unknown, what: 'resume' | 'hobbies') {
   const status = err instanceof UpstreamError ? err.status : 500
   if (!(err instanceof UpstreamError)) console.error('Opportunities route error:', err)

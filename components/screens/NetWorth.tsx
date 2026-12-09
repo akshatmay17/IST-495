@@ -1,4 +1,9 @@
 "use client";
+
+// components/screens/NetWorth.tsx -- net worth = what you own - what you owe.
+// Assets (savings, car, investments...) are entered by the user and saved via
+// onAddAsset / onDeleteAsset; debt is the total balance on their cards.
+
 import { useState } from "react";
 import { EmptyState, Icon, PageHead } from "@/components/ui";
 import { f } from "@/lib/format";
@@ -8,6 +13,7 @@ import type { Asset, CreditCard, S } from "@/lib/types";
    NET WORTH TRACKER
    ============================================================ */
 export function NetWorth({ go, cards, assets, onAddAsset, onDeleteAsset }: { go:(s:S)=>void; cards:CreditCard[]; assets:Asset[]; onAddAsset:(name:string,value:number)=>void; onDeleteAsset:(id:string)=>void }) {
+  // "Add asset" form state.
   const [showAdd, setShowAdd] = useState(false);
   const [assetName, setAssetName] = useState("");
   const [assetValue, setAssetValue] = useState("");
@@ -15,6 +21,7 @@ export function NetWorth({ go, cards, assets, onAddAsset, onDeleteAsset }: { go:
   const totalAssets = assets.reduce((s,a)=>s+(Number(a.value)||0),0);
   const netWorth = totalAssets - totalDebt;
 
+  // Validate the inputs, save the asset, and reset the form.
   const addAsset = () => {
     if(!assetName||!assetValue) return;
     onAddAsset(assetName, Number(assetValue));

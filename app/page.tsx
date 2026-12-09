@@ -1,4 +1,21 @@
 "use client";
+
+// app/page.tsx -- the WiseCard app shell (the only page of the app).
+//
+// WiseCard is a single-page app: instead of one URL per screen, this component
+// keeps the current screen in React state (`screen`) and renders the matching
+// component from components/screens/. It is responsible for:
+//   1. Authentication: watching the Supabase session and showing the landing
+//      page, the sign-in form, onboarding or the app.
+//   2. Loading the signed-in user's data (profile, cards, goals, assets,
+//      transactions, card applications) from Supabase once after sign-in.
+//   3. Holding that data in state and passing it down to the screens as props.
+//   4. Saving changes: every add/update/delete handler below updates the screen
+//      immediately ("optimistic update") and then writes the change to Supabase.
+//   5. Signing the user out after 15 minutes of inactivity (if enabled).
+//
+// "use client" (line 1) tells Next.js this component runs in the browser,
+// because it uses React state, effects and browser APIs.
 import { useState, useEffect, useRef } from "react";
 import SkillsAdvisor from "@/components/SkillsAdvisor";
 import { MobileNav, Sidebar } from "@/components/navigation";
@@ -37,23 +54,41 @@ import { BASE_CSS } from "@/lib/styles";
 import { supabase } from "@/lib/supabase";
 import type { Asset, CardApplication, CreditCard, Goal, S, Txn, UserProfile } from "@/lib/types";
 
+// The root component. Next.js renders it for the URL "/".
 export default function App() {
+  // Which screen is visible. S (lib/types.ts) lists every valid screen id.
+  // Starts on "onboard" and switches to "home" once a saved profile is found.
   const [screen, setScreen] = useState<S>("onboard");
+  // True when the user arrived from a "reset password" email. A ref (not state)
+  // because it only steers navigation and should not cause a re-render.
   const passwordRecovery = useRef(false);
+  // The user's profile from onboarding: name, income, monthly spending per
+  // category, etc. Starts empty and is filled from the "profiles" table.
   const [profile, setProfile] = useState<UserProfile>({name:"",age:"",income:"",lifestyles:[],creditScore:"",spending:{dining:"",groceries:"",travel:"",gas:"",shopping:"",other:""},goal:""});
+  // Data the screens work with, each mirrored from one Supabase table:
+  //   cards            -> "cards"             (the wallet)
+  //   goals            -> "goals"             (savings goals)
+  //   assets           -> "assets"            (net worth tracker)
+  //   txns             -> "transactions"      (Insights / spending log)
+  //   cardApplications -> "card_applications" (5/24 application tracker)
   const [cards, setCards] = useState<CreditCard[]>([]);
+  // Auto sign-out after inactivity; the switch lives in Privacy & Security.
   const [autoLogoutEnabled, setAutoLogoutEnabled] = useState(true);
   const [goals, setGoals] = useState<Goal[]>([]);
   const [assets, setAssets] = useState<Asset[]>([]);
   const [txns, setTxns] = useState<Txn[]>([]);
   const [cardApplications, setCardApplications] = useState<CardApplication[]>([]);
+  // UI state: color theme, the signed-in Supabase user, whether the session
+  // check is still running, whether the user's data has been loaded, and
+  // whether the visitor clicked "Get started" / "Sign in" on the landing page.
   const [theme, setTheme] = useState<"dark"|"light">("light");
   const [user, setUser] = useState<any>(null);
   const [authLoading, setAuthLoading] = useState(true);
   const [dataLoaded, setDataLoaded] = useState(false);
   const [showAuthForm, setShowAuthForm] = useState(false);
 
-  // Inject CSS
+  // Add the app-wide stylesheet (lib/styles.ts) to <head> once. The id check
+  // stops it being added twice (React may run effects twice in development).
   useEffect(()=>{
     try {
       const el = document.createElement("style");
@@ -66,16 +101,21 @@ export default function App() {
   },[]);
 
   useEffect(()=>{
+    // Switch themes by toggling the "dark" class on <html>; the CSS variables in
+    // lib/styles.ts change their values under html.dark.
     if(theme==="light") document.documentElement.classList.remove("dark");
     else document.documentElement.classList.add("dark");
   },[theme]);
 
   // Check auth state on load
   useEffect(()=>{
+    // 1) Read any existing session (Supabase keeps it in localStorage), so a
+    // returning user stays signed in after a page reload.
     supabase.auth.getSession().then(({data:{session}})=>{
       setUser(session?.user ?? null);
       setAuthLoading(false);
     });
+    // 2) Listen for later sign-in / sign-out events for as long as the app is open.
     const {data:{subscription}} = supabase.auth.onAuthStateChange((event,session)=>{
       setUser(session?.user ?? null);
       // Opened from a "reset password" email: the link signs the user in,
@@ -86,11 +126,17 @@ export default function App() {
         showToast("Choose a new password below.", "info");
       }
     });
+    // Stop listening when the component unmounts.
     return ()=>subscription.unsubscribe();
   },[]);
 
   // Load user data from Supabase when logged in
   useEffect(()=>{
+    // Runs once after sign-in. Each query below only returns the signed-in user's
+    // rows: row-level security in supabase/schema.sql enforces that on the
+    // database side, and .eq("user_id", user.id) makes the intent explicit.
+    // The database uses snake_case column names, so each row is mapped to the
+    // camelCase TypeScript types from lib/types.ts.
     if(!user || dataLoaded) return;
     const loadData = async () => {
       // Load profile
@@ -107,6 +153,8 @@ export default function App() {
           },
           budgetCaps: prof.budget_caps || undefined,
         });
+        // A saved profile means onboarding is done, so open the Overview.
+        // (Without a profile the user stays on the onboarding screen.)
         if (!passwordRecovery.current) setScreen("home");
       }
       // Load cards
@@ -163,10 +211,19 @@ export default function App() {
     loadData();
   },[user, dataLoaded]);
 
+  // Navigation helper passed to every screen: go("cards") opens the wallet.
   const go = (s:S) => setScreen(s);
   const toggleTheme = () => setTheme(t=>t==="dark"?"light":"dark");
 
   // Save card to Supabase + local state
+  // ---------------------------------------------------------------------------
+  // Data handlers. They all follow the same pattern:
+  //   1. update React state first, so the screen changes instantly;
+  //   2. then save to Supabase if a user is signed in;
+  //   3. for inserts, swap the temporary id for the id the database created.
+  // ---------------------------------------------------------------------------
+  //
+  // Add a card picked in the Add Card screen to the wallet.
   const addCard = async (card:CreditCard) => {
     // Add to local state immediately with temp id for instant UI feedback
     setCards(p=>[...p,card]);
@@ -195,6 +252,8 @@ export default function App() {
   };
 
   // Save profile to Supabase
+  // Save the profile (from onboarding or Edit Profile). upsert = insert the row
+  // if it does not exist yet, otherwise update it. Then return to the Overview.
   const saveProfile = async (p:UserProfile) => {
     setProfile(p);
     showToast("Profile saved successfully");
@@ -212,6 +271,7 @@ export default function App() {
   };
 
   // Update card balance and points
+  // Update a card's balance and points (from the Overview's quick edit).
   const updateCard = async (cardId: string, balance: number, points: number) => {
     setCards(p => p.map(c => c.id===cardId ? {...c, balance, points} : c));
     if(user) {
@@ -219,7 +279,6 @@ export default function App() {
     }
   };
 
-  // Update a card's sign-up bonus tracking
   // Freeze/unfreeze a card (local state only -- simulates a security lock, no real bank action)
   const toggleCardFreeze = (cardId: string) => {
     setCards(p => p.map(c => c.id===cardId ? {...c, isFrozen: !c.isFrozen} : c));
@@ -227,6 +286,7 @@ export default function App() {
     showToast(card?.isFrozen ? `${card.name} unfrozen` : `${card?.name} frozen`, card?.isFrozen ? "success" : "warning");
   };
 
+  // Update a card's sign-up bonus progress (from the Card Strategy screen).
   const updateCardBonus = async (cardId: string, bonusTarget: number, bonusDeadline: string, bonusProgress: number) => {
     setCards(p => p.map(c => c.id===cardId ? {...c, bonusTarget, bonusDeadline, bonusProgress} : c));
     if(user) {
@@ -245,6 +305,8 @@ export default function App() {
   };
 
   // ===== GOALS =====
+  // Create a savings goal. The id is a temporary random string until the
+  // database returns the real UUID.
   const addGoal = async (goal: Omit<Goal,"id">) => {
     const tempId = Math.random().toString(36).slice(2);
     setGoals(p=>[...p,{...goal,id:tempId}]);
@@ -257,10 +319,12 @@ export default function App() {
     }
     showToast("Goal created");
   };
+  // Record progress toward a goal.
   const updateGoalProgress = async (goalId: string, current: number) => {
     setGoals(p=>p.map(g=>g.id===goalId?{...g,current}:g));
     if(user) await supabase.from("goals").update({current}).eq("id", goalId);
   };
+  // Remove a goal.
   const deleteGoal = async (goalId: string) => {
     setGoals(p=>p.filter(g=>g.id!==goalId));
     if(user) await supabase.from("goals").delete().eq("id", goalId);
@@ -268,6 +332,7 @@ export default function App() {
   };
 
   // ===== ASSETS (Net Worth) =====
+  // Add an asset (savings, car, investments...) to the net worth tracker.
   const addAsset = async (name: string, value: number) => {
     const tempId = Math.random().toString(36).slice(2);
     setAssets(p=>[...p,{id:tempId,name,value}]);
@@ -277,12 +342,14 @@ export default function App() {
     }
     showToast("Asset added");
   };
+  // Remove an asset.
   const deleteAsset = async (assetId: string) => {
     setAssets(p=>p.filter(a=>a.id!==assetId));
     if(user) await supabase.from("assets").delete().eq("id", assetId);
   };
 
   // ===== TRANSACTIONS (Analytics) =====
+  // Log a purchase for the Insights screen.
   const addTxn = async (cat: string, amount: number, desc: string, card: string, date: string) => {
     const tempId = Math.random().toString(36).slice(2);
     setTxns(p=>[...p,{id:tempId,cat,amount,desc,card,date}]);
@@ -294,12 +361,15 @@ export default function App() {
     }
     showToast("Transaction added to analytics");
   };
+  // Remove a logged purchase.
   const deleteTxn = async (txnId: string) => {
     setTxns(p=>p.filter(t=>t.id!==txnId));
     if(user) await supabase.from("transactions").delete().eq("id", txnId);
   };
 
   // ===== CARD APPLICATIONS (5/24 tracker) =====
+  // Log a card application (used for Chase's "5/24" rule: no more than five new
+  // cards in 24 months).
   const addCardApplication = async (issuer: string, date: string) => {
     const tempId = Math.random().toString(36).slice(2);
     setCardApplications(p=>[...p,{id:tempId,issuer,date}]);
@@ -309,12 +379,15 @@ export default function App() {
     }
     showToast("Card application logged");
   };
+  // Remove a logged application.
   const deleteCardApplication = async (appId: string) => {
     setCardApplications(p=>p.filter(a=>a.id!==appId));
     if(user) await supabase.from("card_applications").delete().eq("id", appId);
   };
 
   // Sign out
+  // Sign out: end the Supabase session and clear everything held in memory so
+  // the next user on this device sees nothing from the previous one.
   const signOut = async () => {
     await supabase.auth.signOut();
     showToast("Signed out", "info");
@@ -327,6 +400,9 @@ export default function App() {
   // Respects the actual toggle in Privacy & Security instead of always running regardless of it.
   useEffect(()=>{
     if(!user || !autoLogoutEnabled) return;
+    // 15 minutes in milliseconds. Any mouse, keyboard, scroll or touch activity
+    // restarts the timer; the cleanup function removes the listeners when the
+    // user signs out or turns the feature off.
     const TIMEOUT_MS = 15*60*1000;
     let timer: ReturnType<typeof setTimeout>;
     const reset = () => {
@@ -346,6 +422,10 @@ export default function App() {
   },[user, autoLogoutEnabled]);
 
   // Loading spinner while checking auth
+  // ---------------------------------------------------------------------------
+  // What to render. The order of these checks is the user's journey:
+  //   loading -> landing page -> sign-in form -> onboarding -> the app.
+  // ---------------------------------------------------------------------------
   if(authLoading) return (
     <div style={{background:"var(--bg)",minHeight:"100vh",display:"flex",alignItems:"center",justifyContent:"center",fontFamily:"var(--sans)"}}>
       <div style={{textAlign:"center"}}>
@@ -362,13 +442,20 @@ export default function App() {
   // Show onboarding if logged in but no profile yet
   if(screen==="onboard") return <Onboard done={saveProfile}/>;
 
+  // The chat screen uses the full width (no side padding, no mobile tab bar).
   const isChat = screen === "chat";
 
   return (
     <div style={{background:"var(--bg)",minHeight:"100vh",fontFamily:"var(--sans)"}}>
+      {/* Pop-up messages ("Card added") from showToast() in components/ui.tsx. */}
       <ToastContainer/>
+      {/* Desktop sidebar; components/navigation.tsx hides it on small screens. */}
       <Sidebar active={screen} go={go} theme={theme} toggleTheme={toggleTheme} profile={profile} onSignOut={signOut}/>
       <div className={isChat?"":"desktop-main"}>
+        {/*
+          Exactly one of these lines renders: the one whose id matches `screen`.
+          Each screen receives only the data and handlers it needs.
+        */}
         {screen==="home"     && <Home     profile={profile} cards={cards} go={go} dataLoaded={dataLoaded} onUpdateCard={updateCard}/>}
         {screen==="cards"    && <Cards    cards={cards} go={go} onDelete={deleteCard} onToggleFreeze={toggleCardFreeze}/>}
         {screen==="add-card" && <AddCard  go={go} onAdd={addCard}/>}
@@ -398,6 +485,7 @@ export default function App() {
         {screen==="achievements"   && <Achievements go={go} cards={cards} profile={profile}/>}
         {screen==="help"           && <HelpCenter go={go}/>}
       </div>
+      {/* Bottom tab bar on phones. */}
       {!isChat && <MobileNav active={screen} go={go}/>}
     </div>
   );

@@ -1,4 +1,14 @@
 "use client";
+
+// components/screens/DebtPlanner.tsx -- "when will I be debt-free?"
+// Simulates paying off the balances on the user's cards month by month,
+// using each card's minimum payment plus an optional extra amount, with one
+// of two strategies:
+//   avalanche  extra money goes to the highest-interest card first
+//              (least interest paid overall)
+//   snowball   extra money goes to the smallest balance first
+//              (quick wins that keep people motivated)
+
 import { useState } from "react";
 import { EmptyState, Icon, PageHead } from "@/components/ui";
 import { aprMidpoint, f } from "@/lib/format";
@@ -8,6 +18,7 @@ import type { CreditCard, S } from "@/lib/types";
    DEBT PAYOFF PLANNER
    ============================================================ */
 export function DebtPlanner({ go, cards }: { go:(s:S)=>void; cards:CreditCard[] }) {
+  // Extra dollars per month on top of the minimums, and the chosen strategy.
   const [extraPayment, setExtraPayment] = useState("100");
   const [method, setMethod] = useState<"avalanche"|"snowball">("avalanche");
   const debtCards = cards.filter(c=>c.balance>0);
@@ -22,6 +33,12 @@ export function DebtPlanner({ go, cards }: { go:(s:S)=>void; cards:CreditCard[] 
   });
 
   // Simulate payoff
+  // Month-by-month simulation (capped at 30 years so it always ends):
+  //   1. each card accrues one month of interest (APR / 12, using the middle
+  //      of the card's APR range, see aprMidpoint in lib/format.ts);
+  //   2. the minimum payment is made on every card;
+  //   3. the extra money pays down cards in strategy order.
+  // Returns the months needed, total interest, and the balance after each month.
   const simulate = () => {
     let balances = order.map(c=>({id:c.id,name:c.name,balance:c.balance,apr:aprMidpoint(c.apr),minPay:c.minPayment}));
     let months=0, totalInterest=0;

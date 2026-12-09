@@ -1,8 +1,15 @@
 "use client";
+
+// components/screens/AuthScreen.tsx -- sign in, create an account, or reset
+// a forgotten password (three modes of one form). Uses Supabase Auth
+// directly from the browser; passwords are sent only to Supabase and are
+// never stored by WiseCard.
+
 import { useState } from "react";
 import { supabase } from "@/lib/supabase";
 
 export function AuthScreen({onAuth}:{onAuth:(user:any)=>void}) {
+  // Which form is showing, the inputs, and messages to display.
   const [mode, setMode] = useState<"login"|"signup"|"forgot">("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -12,6 +19,7 @@ export function AuthScreen({onAuth}:{onAuth:(user:any)=>void}) {
   const [success, setSuccess] = useState("");
   const [pwStrength, setPwStrength] = useState(0);
 
+  // Password strength meter for sign-up, 0-4 (length, uppercase, digit, symbol).
   const calcStrength = (pw: string) => {
     let s = 0;
     if (pw.length >= 8) s++;
@@ -21,11 +29,13 @@ export function AuthScreen({onAuth}:{onAuth:(user:any)=>void}) {
     setPwStrength(s);
   };
 
+  // Submit the form for the current mode.
   const handleAuth = async () => {
     if (mode === "forgot") {
       if (!email) { setError("Please enter your email"); return; }
       setLoading(true); setError(""); setSuccess("");
       try {
+        // Forgot password: the server sends the reset email (app/api/forgot-password).
         const res = await fetch("/api/forgot-password", {
           method:"POST", headers:{"Content-Type":"application/json"},
           body: JSON.stringify({ email })
@@ -42,10 +52,12 @@ export function AuthScreen({onAuth}:{onAuth:(user:any)=>void}) {
     try {
       if (mode === "signup") {
         if (!name) { setError("Please enter your name"); setLoading(false); return; }
+        // Sign up: Supabase creates the account and sends a verification email.
         const { error } = await supabase.auth.signUp({ email, password, options: { data: { name } } });
         if (error) setError(error.message);
         else { setSuccess("Account created! Please check your email to verify, then log in."); setMode("login"); }
       } else {
+        // Sign in: on success, hand the user to app/page.tsx, which loads their data.
         const { data, error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) setError(error.message === "Invalid login credentials" ? "Incorrect email or password" : error.message);
         else onAuth(data.user); // pass the user we already have -- don't wait on a separate event
