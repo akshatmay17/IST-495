@@ -116,17 +116,44 @@ shared demo database by default.
 |---|---|---|---|
 | **Node.js** | 20.9 or newer (22 LTS recommended) | `node -v` | [nodejs.org](https://nodejs.org) (the LTS installer also installs `npm`) |
 | **Git** | any recent version | `git --version` | [git-scm.com](https://git-scm.com) |
-| *Python (optional)* | 3.11 or newer | `python --version` | Only to retrain the credit model, see [below](#the-credit-score-model) |
+| *Python (optional)* | 3.9 or newer | `python3 --version` (Windows: `python --version`) | Only to retrain the credit model, see [below](#the-credit-score-model) |
 
 ### 2. Download the code and install its packages
 
-Open a terminal (on Windows: **Command Prompt**) and run:
+**a) Open a terminal and go to the folder where the project should live.**
+These steps use the Desktop; any folder works.
+
+**macOS:** press **Cmd + Space**, type `Terminal` and press **Enter**. Then run:
+
+```bash
+cd ~/Desktop
+```
+
+**Windows:** press the **Windows key**, type `cmd` and press **Enter** to open
+Command Prompt. Then run:
+
+```bat
+cd %USERPROFILE%\Desktop
+```
+
+(If that says the path can't be found, your Desktop is synced by OneDrive:
+run `cd %USERPROFILE%\OneDrive\Desktop` instead.)
+
+**Linux:** open your Terminal app (**Ctrl + Alt + T** on most systems). Then run:
+
+```bash
+cd ~/Desktop
+```
+
+**b) Download the code and install its packages** (the same on every system):
 
 ```bash
 git clone https://github.com/akshatmay17/IST-495.git
 cd IST-495
 npm ci
 ```
+
+This creates an **IST-495** folder on your Desktop.
 
 `npm ci` installs the exact package versions recorded in
 `package-lock.json`, so everyone gets the same dependencies. It takes 1–2
@@ -167,7 +194,8 @@ npm run dev
 Open **http://localhost:3000** in a browser. Click **Get started** and
 create an account with any email address and a password of 8+ characters
 (no confirmation email is needed: you are signed in straight away). Then
-answer the short onboarding questions. Stop the app with **Ctrl + C**.
+answer the short onboarding questions. Stop the app with **Ctrl + C** in the
+terminal (**Control + C** on a Mac).
 
 ### 5. Check that everything works (optional)
 
@@ -178,6 +206,11 @@ npm run check
 This runs the TypeScript type check, the linter, all 45 unit tests and a
 production build. It should finish with **45 passed** and **Compiled
 successfully**. See [Testing](#testing) for the browser tests.
+
+Stop the app first (**Ctrl + C**), because the build and the running app
+share the same `.next` folder. To keep the app running instead, open a second
+terminal window, go to the **IST-495** folder as in step 2a (for example
+`cd ~/Desktop/IST-495`) and run `npm test`, which runs only the unit tests.
 
 ### What works with and without extra setup
 
